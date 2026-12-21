@@ -249,7 +249,7 @@
           <i class="fa-solid fa-arrow-pointer"></i>
           <span class="hidden sm:inline">선택(A)</span>
         </button>
-        <button data-tool="highlighter" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="형광펜 (F, Shift: 직선)">
+        <button data-tool="highlighter" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="형광펜 직선 (F, Shift: 45° 고정)">
           <i class="fa-solid fa-highlighter"></i>
           <span class="hidden sm:inline">형광펜(F)</span>
         </button>
@@ -1084,8 +1084,7 @@
 
       if (interaction.mode === 'draw-highlight') {
         const pts = interaction.tempObj.points;
-        if (e.shiftKey) pts.splice(1, pts.length, snap45(pts[0].x, pts[0].y, x, y));
-        else pts.push({ x, y });
+        pts[1] = e.shiftKey ? snap45(pts[0].x, pts[0].y, x, y) : { x, y };
         renderPage(interaction.pageIndex);
       } else if (interaction.mode === 'draw-line') {
         const end = e.shiftKey ? snap45(interaction.startX, interaction.startY, x, y) : { x, y };
