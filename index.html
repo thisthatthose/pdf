@@ -28,7 +28,27 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <!-- PWA Manifest 동적 참조 안내 (GitHub Pages 배포 시 아래 manifest.json 파일과 함께 사용) -->
-  <link rel="manifest" href="./manifest.json" />
+  <script>
+    const DEFAULT_NAME = '간단한 PDF 뷰어 & 에디터';
+    function getAppName() {
+      try { return localStorage.getItem('pdfEditor.appName') || DEFAULT_NAME; } catch { return DEFAULT_NAME; }
+    }
+    function setManifest(name) {
+      const u = (f) => new URL(f, location.href.split(/[?#]/)[0]).href;
+      const m = {
+        id: '/kr-pdf-viewer-editor', name, short_name: name, start_url: u('./'), scope: u('./'),
+        display: 'standalone', background_color: '#e5e7eb', theme_color: '#1e293b',
+        icons: [192, 512].map((n) => ({ src: u(`icon-${n}.png`), sizes: `${n}x${n}`, type: 'image/png' })),
+        file_handlers: [{ action: u('./'), accept: { 'application/pdf': ['.pdf'] } }],
+      };
+      document.querySelector('link[rel="manifest"]')?.remove();
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = location.protocol === 'file:' ? './manifest.json' : 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+      document.head.appendChild(link);
+      document.title = name;
+    }
+  </script>
   <link rel="icon" href="./icon-192.png" />
   <meta name="theme-color" content="#1e293b" />
 
@@ -158,6 +178,7 @@
     .space,.space *{cursor:grab}
     @media print{#pagesContainer{padding:0!important;min-width:0}.page-wrapper{width:var(--pw)!important;height:var(--ph)!important}}
   </style>
+<script>setManifest(getAppName());</script>
 </head>
 <body class="h-screen flex flex-col">
 
@@ -168,7 +189,7 @@
       <div class="flex items-center gap-3">
         <div class="flex items-center gap-2 font-bold text-base tracking-tight">
           <i class="fa-solid fa-file-pdf text-red-400 text-lg"></i>
-          <span>간단한 PDF 뷰어 & 에디터</span>
+          <button id="appName" class="font-bold hover:underline" title="클릭해서 프로그램 이름 바꾸기">간단한 PDF 뷰어 & 에디터</button>
         </div>
         <span class="hidden sm:inline-block text-xs bg-slate-700 text-slate-300 px-2 py-0.5 rounded">원본 크기</span>
       </div>
@@ -296,14 +317,16 @@
     </div>
   </header>
 
-  <!-- 메인 작업 공간 (A4 페이지들) -->
-  <main id="workspace" class="flex-1 overflow-auto workspace-scroll p-6 sm:p-10 relative">
+  <div class="flex flex-1 min-h-0">
+  <aside id="thumbs" class="no-print w-24 sm:w-36 shrink-0 overflow-y-auto workspace-scroll bg-slate-700 p-2"></aside>
+  <main id="workspace" class="flex-1 min-w-0 overflow-auto workspace-scroll p-6 sm:p-10 relative">
     <div id="pagesContainer" class="flex flex-col items-center">
       <!-- 동적으로 A4 페이지 canvas 래퍼가 생성됩니다 -->
     </div>
     <!-- 인라인 글상자 편집용 textarea -->
     <textarea id="inlineTextEditor" class="hidden" spellcheck="false"></textarea>
   </main>
+  </div>
 
   <!-- 하단 상태 표시줄 -->
   <footer class="bg-slate-800 text-slate-300 text-xs px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 no-print">
@@ -335,13 +358,17 @@
         <button id="closePwaModal" class="text-slate-300 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <div class="p-5 overflow-y-auto text-sm text-slate-700">
+        <label class="block mb-4 font-bold">프로그램 이름 (설치하기 전에 정하세요)
+          <input id="nameInput" maxlength="45" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-1.5 font-normal" />
+        </label>
         <ol class="list-decimal list-inside space-y-2">
           <li>Chrome 또는 Edge에서 GitHub Pages 주소로 접속해 주소창의 앱 설치 아이콘을 누릅니다.</li>
-          <li>PDF 파일 우클릭 → 연결 프로그램 → PDF 에디터를 선택하고 "항상"을 지정합니다.</li>
+          <li>PDF 파일 우클릭 → 연결 프로그램 → 설치한 프로그램 이름을 선택하고 "항상"을 지정합니다.</li>
           <li>처음 열 때 파일 열기 허용 여부를 물으면 허용합니다.</li>
         </ol>
       </div>
       <div class="px-5 py-3 bg-slate-100 flex justify-end">
+        <button id="installBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm px-4 py-1.5 rounded-lg mr-2">이 이름으로 설치</button>
         <button id="closePwaModalBtn" class="bg-slate-800 hover:bg-slate-700 text-white text-sm px-4 py-1.5 rounded-lg transition">확인</button>
       </div>
     </div>
@@ -432,6 +459,7 @@
 
     function updatePageInfo() {
       pageInfo.textContent = `페이지: ${state.activePageIndex + 1} / ${state.pages.length}`;
+      markThumb();
     }
 
     // =========================================================================
@@ -724,6 +752,8 @@
         drawObject(ctx, interaction.tempObj);
       }
 
+      queueThumbs();
+
       // 선택 박스 표시
       if (includeSelection && state.selected && state.selected.pageIndex === pageIndex) {
         const selObj = page.objects.find((o) => o.id === state.selected.objId);
@@ -748,6 +778,46 @@
       }
 
       ctx.restore();
+    }
+
+    var thumbTimer;
+    function queueThumbs() {
+      clearTimeout(thumbTimer);
+      thumbTimer = setTimeout(drawThumbs, 120);
+    }
+    function drawThumbs() {
+      const box = document.getElementById('thumbs');
+      while (box.children.length > state.pages.length) box.lastChild.remove();
+      state.pages.forEach((p, i) => {
+        let btn = box.children[i];
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.innerHTML = '<canvas class="w-full h-auto bg-white"></canvas><span class="block text-xs text-white">' + (i + 1) + '</span>';
+          btn.onclick = () => {
+            hideInlineEditor();
+            state.activePageIndex = i;
+            state.selected = null;
+            updateDeleteBtn();
+            renderAllPages();
+            centerPage(i);
+            updatePageInfo();
+          };
+          box.appendChild(btn);
+        }
+        const c = btn.firstChild, k = 240 / p.w;
+        c.width = 240;
+        c.height = Math.round(p.h * k);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(p.bgCanvas, 0, 0, c.width, c.height);
+        ctx.scale(k, k);
+        p.objects.forEach((o) => drawObject(ctx, o));
+      });
+      markThumb();
+    }
+    function markThumb() {
+      [...document.getElementById('thumbs').children].forEach((b, i) => {
+        b.className = 'block w-full mb-2 p-1 rounded ' + (i === state.activePageIndex ? 'bg-blue-500' : 'hover:bg-slate-600');
+      });
     }
 
     function renderAllPages(includeSelection = true) {
@@ -1573,7 +1643,7 @@
     inlineTextEditor.addEventListener('blur', commit);
 
     window.addEventListener('keydown', (e) => {
-      if (document.activeElement === inlineTextEditor) return;
+      if (document.activeElement === inlineTextEditor || e.target.id === 'nameInput') return;
       const mod = e.ctrlKey || e.metaKey;
       let done = true;
       if (e.code === 'Space') { space = true; workspace.classList.add('space'); }
@@ -1594,12 +1664,45 @@
 
     let installEvent = null;
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
-    document.getElementById('pwaGuideBtn').addEventListener('click', async () => {
-      if (!installEvent) return;
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!installEvent) return showToast('설치 준비가 안 됐습니다. 새로고침하거나 주소창의 설치 아이콘을 누르세요.');
       pwaModal.classList.add('hidden');
       installEvent.prompt();
       installEvent = null;
     });
+
+    // 스크롤하면 현재 페이지 표시 갱신
+    workspace.addEventListener('scroll', () => {
+      const r = workspace.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const dist = [...pagesContainer.children].map((el) => {
+        const b = el.getBoundingClientRect();
+        return Math.max(b.top - mid, mid - b.bottom, 0);
+      });
+      const i = dist.indexOf(Math.min(...dist));
+      if (i >= 0 && i !== state.activePageIndex) {
+        state.activePageIndex = i;
+        updatePageInfo();
+        document.getElementById('thumbs').children[i]?.scrollIntoView({ block: 'nearest' });
+      }
+    });
+
+    // 프로그램 이름
+    const nameBtn = document.getElementById('appName'), nameInput = document.getElementById('nameInput');
+    function applyName(v) {
+      const name = v.trim() || DEFAULT_NAME;
+      try { localStorage.setItem('pdfEditor.appName', name); } catch {}
+      nameBtn.textContent = nameInput.value = name;
+      setManifest(name);
+    }
+    nameBtn.textContent = nameInput.value = getAppName();
+    nameInput.addEventListener('change', () => applyName(nameInput.value));
+    nameBtn.addEventListener('click', () => {
+      pwaModal.classList.remove('hidden');
+      nameInput.focus();
+      nameInput.select();
+    });
+    // 입력 중에는 단축키가 동작하지 않게 함
+    nameInput.addEventListener('keydown', (e) => e.stopPropagation());
 
     // 초기화: 파일 연결 실행보다 먼저 빈 페이지를 만든다
     addPage();
