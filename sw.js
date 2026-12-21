@@ -1,9 +1,11 @@
-const CACHE_NAME = 'pdf-cache-v3';
+const CACHE_NAME = 'pdf-cache-v4';
 const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest?v=pdf-3',
-  './icon.svg'
+  './icon.svg',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
 ];
 
 self.addEventListener('install', (e) => {
@@ -26,5 +28,12 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).catch(() => caches.match(req)));
     return;
   }
-  e.respondWith(caches.match(req).then((r) => r || fetch(req)));
+  e.respondWith(caches.match(req).then((r) => r || fetch(req).then((res) => {
+    // 한글 글꼴 표(cmaps)는 처음 쓸 때 저장
+    if (req.url.includes('/cmaps/') && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+    }
+    return res;
+  })));
 });

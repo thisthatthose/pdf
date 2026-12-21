@@ -18,8 +18,12 @@
     .toolbar { display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px; background:#111827; border-bottom:1px solid var(--line); }
     button { background:var(--pri); color:#fff; border:none; border-radius:8px; padding:8px 12px; font-weight:600; cursor:pointer; }
     button.sec { background:#334155; }
-    main { flex:1; display:grid; place-items:center; padding:16px; }
-    iframe { width:100%; height:calc(100vh - 165px); border:1px solid var(--line); border-radius:12px; background:#1e293b; }
+    main { flex:1; padding:16px; }
+    main { display:block; min-width:0; }
+    #pages { overflow-x:auto; }
+    .page { margin:0 auto 12px; background:#fff; }
+    .page canvas { display:block; width:100%; height:100%; }
+    .toolbar { position:sticky; top:0; z-index:2; }
     .empty { text-align:center; color:var(--sub); padding:40px 16px; }
     .status { padding:8px 16px; font-size:.8rem; color:var(--sub); border-top:1px solid var(--line); background:var(--card); }
   </style>
@@ -38,6 +42,8 @@
     <input id="pdfInput" type="file" accept="application/pdf" hidden />
     <button id="openBtn" type="button">PDF 열기</button>
     <button id="clearBtn" type="button" class="sec">닫기</button>
+    <button id="zoomOut" type="button" class="sec" aria-label="축소">－</button>
+    <button id="zoomIn" type="button" class="sec" aria-label="확대">＋</button>
     <button id="resetBtn" type="button" class="sec">캐시 초기화</button>
   </div>
 
@@ -46,25 +52,101 @@
   </main>
   <div class="status" id="status">독립 PWA 준비 중...</div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
   <script>
     const viewerArea = document.getElementById('viewerArea');
     const statusEl = document.getElementById('status');
-    let currentUrl = null;
+    const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    const EMPTY = viewerArea.innerHTML;
+    let pdf = null, loading = null, observer = null, zoom = 1, seq = 0;
+
+    function closePdf() {
+      seq++;
+      if (observer) observer.disconnect();
+      if (loading) loading.destroy();
+      pdf = loading = observer = null;
+      viewerArea.innerHTML = EMPTY;
+    }
+
+    // 화면 근처의 페이지만 그려서 큰 파일도 메모리를 적게 씁니다.
+    async function draw(box, doc) {
+      if (box.firstChild) return;
+      const canvas = box.appendChild(document.createElement('canvas'));
+      try {
+        const page = await doc.getPage(Number(box.dataset.n));
+        const base = page.getViewport({ scale: 1 });
+        box.style.height = parseFloat(box.style.width) * base.height / base.width + 'px';
+        const vp = page.getViewport({ scale: parseFloat(box.style.width) / base.width * Math.min(devicePixelRatio || 1, 2) });
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      } catch (err) {
+        if (doc === pdf) statusEl.textContent = '페이지 표시 오류: ' + err.message;
+      }
+    }
+
+    async function layout() {
+      if (!pdf) return;
+      const doc = pdf, my = ++seq;
+      const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+      if (my !== seq) return;
+      if (observer) observer.disconnect();
+      const width = (viewerArea.clientWidth - 32) * zoom;
+      const pages = document.createElement('div');
+      pages.id = 'pages';
+      observer = new IntersectionObserver((list) => list.forEach((en) => {
+        if (en.isIntersecting) draw(en.target, doc);
+        else en.target.replaceChildren();
+      }), { rootMargin: '600px' });
+      for (let n = 1; n <= doc.numPages; n++) {
+        const box = pages.appendChild(document.createElement('div'));
+        box.className = 'page';
+        box.dataset.n = n;
+        box.style.width = width + 'px';
+        box.style.height = width * first.height / first.width + 'px';
+        observer.observe(box);
+      }
+      viewerArea.replaceChildren(pages);
+    }
 
     document.getElementById('openBtn').onclick = () => document.getElementById('pdfInput').click();
-    document.getElementById('pdfInput').onchange = (e) => {
+    document.getElementById('pdfInput').onchange = async (e) => {
       const f = e.target.files[0];
+      e.target.value = '';
       if (!f) return;
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
-      currentUrl = URL.createObjectURL(f);
-      viewerArea.innerHTML = `<iframe src="${currentUrl}" title="${f.name}"></iframe>`;
-      statusEl.textContent = '열린 파일: ' + f.name;
+      if (!window.pdfjsLib) {
+        statusEl.textContent = 'PDF 엔진을 불러오지 못했습니다. 인터넷에 연결한 뒤 새로고침하세요.';
+        return;
+      }
+      closePdf();
+      const my = seq;
+      statusEl.textContent = '여는 중: ' + f.name;
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
+        const data = await f.arrayBuffer();
+        if (my !== seq) return;
+        loading = pdfjsLib.getDocument({ data, cMapUrl: CDN + 'cmaps/', cMapPacked: true, isEvalSupported: false });
+        loading.onPassword = (update, reason) => {
+          const pw = prompt(reason === 2 ? '비밀번호가 틀렸습니다. 다시 입력하세요.' : 'PDF 비밀번호를 입력하세요.');
+          if (pw === null) { closePdf(); statusEl.textContent = '열기를 취소했습니다.'; }
+          else update(pw);
+        };
+        const doc = await loading.promise;
+        if (my !== seq) return;
+        pdf = doc;
+        zoom = 1;
+        await layout();
+        statusEl.textContent = '열린 파일: ' + f.name + ' (' + doc.numPages + '쪽)';
+      } catch (err) {
+        if (my === seq) statusEl.textContent = 'PDF를 열 수 없습니다: ' + err.message;
+      }
     };
 
-    document.getElementById('clearBtn').onclick = () => {
-      if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
-      viewerArea.innerHTML = '<div class="empty">「PDF 열기」를 눌러 로컬 PDF 파일을 바로 확인하세요.</div>';
-    };
+    document.getElementById('clearBtn').onclick = () => { closePdf(); statusEl.textContent = '닫았습니다.'; };
+    document.getElementById('zoomIn').onclick = () => { zoom = Math.min(zoom * 1.25, 3); layout(); };
+    document.getElementById('zoomOut').onclick = () => { zoom = Math.max(zoom / 1.25, 0.5); layout(); };
+    let lastWidth = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; layout(); } });
 
     document.getElementById('resetBtn').onclick = async () => {
       if ('caches' in window) {
@@ -89,8 +171,8 @@
     };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=pdf-3', { scope: './' })
-        .then((reg) => { statusEl.textContent = 'Service Worker 정상 등록 (scope: ' + reg.scope + ')'; })
+      navigator.serviceWorker.register('./sw.js?v=pdf-4', { scope: './' })
+        .then(() => { if (!pdf) statusEl.textContent = '준비 완료'; })
         .catch((err) => { statusEl.textContent = 'Service Worker 오류: ' + err.message; });
     }
   </script>
