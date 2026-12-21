@@ -1,4 +1,4 @@
-const CACHE = 'pdf-editor-v2';
+const CACHE = 'pdf-editor-v3';
 const LOCAL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const CDN = [
  "https://cdn.tailwindcss.com",
@@ -21,7 +21,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
   const save = (r) => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; };
   const net = () => fetch(e.request).then(save);
-  const hit = () => caches.match(e.request, { ignoreSearch: true });
+  const hit = () => caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }));
   e.respondWith(e.request.url.startsWith(self.location.origin)
     ? net().catch(hit)
     : hit().then((r) => r || net()));
