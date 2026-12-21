@@ -1,28 +1,43 @@
-const CACHE = 'pdf-editor-v3';
-const LOCAL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const CDN = [
- "https://cdn.tailwindcss.com",
- "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css",
- "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
- "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
- "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+const CACHE_NAME = 'pdf-cache-v2';
+const PRECACHE_URLS = [
+  './',
+  './index.html',
+  './manifest.webmanifest?v=pdf-2',
+  './icon.svg'
 ];
-self.addEventListener('install', (e) => {
+
+self.addEventListener('install', (event) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(async (c) => {
-    await c.addAll(LOCAL);
-    await Promise.allSettled(CDN.map(async (u) => c.put(u, await fetch(u, { mode: 'no-cors' }))));
-  }));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+  );
 });
-self.addEventListener('activate', (e) => e.waitUntil(
-  caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pdf-editor') && k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim())
-));
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
-  const save = (r) => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; };
-  const net = () => fetch(e.request).then(save);
-  const hit = () => caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }));
-  e.respondWith(e.request.url.startsWith(self.location.origin)
-    ? net().catch(hit)
-    : hit().then((r) => r || net()));
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME && key.startsWith('pdf-'))
+          .map((key) => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  // HTML / manifest / sw 요청은 항상 네트워크 우선
+  if (req.mode === 'navigate' || req.url.includes('manifest.webmanifest') || req.url.includes('sw.js')) {
+    event.respondWith(
+      fetch(req).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then((cached) => cached || fetch(req))
+  );
 });

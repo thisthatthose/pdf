@@ -1,0 +1,19 @@
+{
+  "id": "/pdf/",
+  "name": "PDF 뷰어 & 에디터",
+  "short_name": "PDF 뷰어",
+  "description": "PDF 뷰어 및 에디터 독립 PWA 애플리케이션",
+  "start_url": "/pdf/",
+  "scope": "/pdf/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
