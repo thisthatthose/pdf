@@ -245,21 +245,21 @@
     <div class="flex flex-wrap items-center gap-2 px-4 py-2 bg-slate-900/60 text-xs sm:text-sm">
       <!-- 도구 버튼 그룹 -->
       <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700">
-        <button data-tool="select" class="tool-btn active flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-600 text-white transition" title="선택 / 이동 / 크기 조절 (Esc)">
+        <button data-tool="select" class="tool-btn active flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-600 text-white transition" title="선택 / 이동 / 크기 조절 (A, Esc)">
           <i class="fa-solid fa-arrow-pointer"></i>
-          <span class="hidden sm:inline">선택</span>
+          <span class="hidden sm:inline">선택(A)</span>
         </button>
-        <button data-tool="highlighter" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="형광펜 그리기">
+        <button data-tool="highlighter" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="형광펜 (F, Shift: 직선)">
           <i class="fa-solid fa-highlighter"></i>
-          <span class="hidden sm:inline">형광펜</span>
+          <span class="hidden sm:inline">형광펜(F)</span>
         </button>
-        <button data-tool="line" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="직선 그리기">
+        <button data-tool="line" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="직선 (R, Shift: 45° 고정)">
           <i class="fa-solid fa-slash"></i>
-          <span class="hidden sm:inline">직선</span>
+          <span class="hidden sm:inline">직선(R)</span>
         </button>
-        <button data-tool="text" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="글상자 추가 (클릭하여 추가, 더블클릭 편집)">
+        <button data-tool="text" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="글상자 추가 (T, 클릭하여 추가, 더블클릭 편집)">
           <i class="fa-solid fa-font"></i>
-          <span class="hidden sm:inline">글상자</span>
+          <span class="hidden sm:inline">글상자(T)</span>
         </button>
         <button data-tool="zoom" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="돋보기 모드 (Z) - 드래그 확대 / Alt 축소">
           <i class="fa-solid fa-magnifying-glass"></i>
@@ -307,6 +307,16 @@
             <option value="64">64px</option>
           </select>
         </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+        <label class="flex items-center gap-1 text-slate-300 text-xs">투명도 <select id="transparencySelect" class="bg-slate-700 text-white rounded px-1.5 py-0.5 text-xs outline-none cursor-pointer"><option value="0">0%</option><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option></select></label>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+        <label class="flex items-center gap-1 text-slate-300 text-xs">글자색 <input type="color" id="textColorPicker" value="#111827" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" /></label>
+        <label class="flex items-center gap-1 text-slate-300 text-xs">배경색 <input type="checkbox" id="textBgOn" /><input type="color" id="textBgPicker" value="#ffffff" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" /></label>
+        <label class="flex items-center gap-1 text-slate-300 text-xs">글자 테두리 <select id="outlineSelect" class="bg-slate-700 text-white rounded px-1.5 py-0.5 text-xs outline-none cursor-pointer"><option value="0">없음</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+        <label class="flex items-center gap-1 text-slate-300 text-xs">테두리색 <input type="color" id="outlineColorPicker" value="#ffffff" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" /></label>
       </div>
 
       <!-- 선택 오브젝트 삭제 버튼 -->
@@ -399,6 +409,11 @@
       strokeWidth: 16,
       fontFamily: "'Noto Sans KR', sans-serif",
       fontSize: 22,
+      transparency: 0,
+      textColor: '#111827',
+      textBg: null,
+      outline: 0,
+      outlineColor: '#ffffff',
       selected: null, // { pageIndex, objId }
       activePageIndex: 0,
       altPressed: false,
@@ -620,12 +635,14 @@
 
     function drawObject(ctx, obj) {
       ctx.save();
+      const alpha = 1 - (obj.transparency || 0);
+      ctx.globalAlpha = alpha;
       if (obj.type === 'highlighter') {
         if (obj.points.length < 2) {
           ctx.restore();
           return;
         }
-        ctx.globalAlpha = 0.38;
+        ctx.globalAlpha = 0.38 * alpha;
         ctx.strokeStyle = obj.color;
         ctx.lineWidth = obj.strokeWidth;
         ctx.lineCap = 'round';
@@ -645,13 +662,21 @@
         ctx.lineTo(obj.x2, obj.y2);
         ctx.stroke();
       } else if (obj.type === 'text') {
+        if (obj.bg) {
+          ctx.fillStyle = obj.bg;
+          ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+        }
         ctx.fillStyle = obj.color;
+        ctx.strokeStyle = obj.outlineColor;
+        ctx.lineWidth = (obj.outline || 0) * 2;
+        ctx.lineJoin = 'round';
         ctx.font = `${obj.fontSize}px ${obj.fontFamily}`;
         ctx.textBaseline = 'top';
         const lines = wrapText(ctx, obj.text || '', obj.w - 8);
         const lineHeight = obj.fontSize * 1.35;
         let ty = obj.y + 4;
         for (const line of lines) {
+          if (obj.outline) ctx.strokeText(line, obj.x + 4, ty);
           ctx.fillText(line, obj.x + 4, ty);
           ty += lineHeight;
         }
@@ -963,6 +988,7 @@
             id: uid(),
             type: 'highlighter',
             color: state.color,
+            transparency: state.transparency,
             strokeWidth: state.strokeWidth,
             points: [{ x, y }],
           },
@@ -987,6 +1013,7 @@
             id: uid(),
             type: 'line',
             color: state.color,
+            transparency: state.transparency,
             strokeWidth: Math.max(1, Math.min(20, state.strokeWidth)),
             x1: x,
             y1: y,
@@ -1009,7 +1036,11 @@
           text: '텍스트를 입력하세요',
           fontFamily: state.fontFamily,
           fontSize: state.fontSize,
-          color: state.color === '#facc15' ? '#111827' : state.color,
+          color: state.textColor,
+          bg: state.textBg,
+          outline: state.outline,
+          outlineColor: state.outlineColor,
+          transparency: state.transparency,
         };
         page.objects.push(newTextObj);
         state.selected = { pageIndex, objId: newTextObj.id };
@@ -1033,6 +1064,13 @@
       }
     }
 
+    function snap45(x0, y0, x, y) {
+      const step = Math.PI / 4;
+      const a = Math.round(Math.atan2(y - y0, x - x0) / step) * step;
+      const d = (x - x0) * Math.cos(a) + (y - y0) * Math.sin(a);
+      return { x: x0 + d * Math.cos(a), y: y0 + d * Math.sin(a) };
+    }
+
     window.addEventListener('pointermove', (e) => {
       if (!interaction.mode) return;
       const wrapper = pagesContainer.querySelector(`.page-wrapper[data-page-index="${interaction.pageIndex}"]`);
@@ -1045,11 +1083,14 @@
       const page = state.pages[interaction.pageIndex];
 
       if (interaction.mode === 'draw-highlight') {
-        interaction.tempObj.points.push({ x, y });
+        const pts = interaction.tempObj.points;
+        if (e.shiftKey) pts.splice(1, pts.length, snap45(pts[0].x, pts[0].y, x, y));
+        else pts.push({ x, y });
         renderPage(interaction.pageIndex);
       } else if (interaction.mode === 'draw-line') {
-        interaction.tempObj.x2 = x;
-        interaction.tempObj.y2 = y;
+        const end = e.shiftKey ? snap45(interaction.startX, interaction.startY, x, y) : { x, y };
+        interaction.tempObj.x2 = end.x;
+        interaction.tempObj.y2 = end.y;
         renderPage(interaction.pageIndex);
       } else if (interaction.mode === 'zoom-box') {
         renderPage(interaction.pageIndex);
@@ -1076,13 +1117,10 @@
         const orig = interaction.origObj;
 
         if (obj.type === 'line') {
-          if (interaction.handle === 'p1') {
-            obj.x1 = x;
-            obj.y1 = y;
-          } else {
-            obj.x2 = x;
-            obj.y2 = y;
-          }
+          const [a, b] = interaction.handle === 'p1' ? ['1', '2'] : ['2', '1'];
+          const end = e.shiftKey ? snap45(orig['x' + b], orig['y' + b], x, y) : { x, y };
+          obj['x' + a] = end.x;
+          obj['y' + a] = end.y;
         } else if (obj.type === 'text') {
           let nx = orig.x, ny = orig.y, nw = orig.w, nh = orig.h;
           const dx = x - interaction.startX;
@@ -1165,6 +1203,10 @@
       inlineTextEditor.style.fontFamily = obj.fontFamily;
       inlineTextEditor.style.fontSize = `${obj.fontSize * state.zoom}px`;
       inlineTextEditor.style.color = obj.color;
+      inlineTextEditor.style.background = obj.bg || '';
+      inlineTextEditor.style.webkitTextStroke = obj.outline ? `${obj.outline * 2 * state.zoom}px ${obj.outlineColor}` : '';
+      inlineTextEditor.style.paintOrder = 'stroke fill';
+      inlineTextEditor.style.opacity = 1 - (obj.transparency || 0);
       inlineTextEditor.style.left = `${wrapper.offsetLeft + obj.x * state.zoom}px`;
       inlineTextEditor.style.top = `${wrapper.offsetTop + obj.y * state.zoom}px`;
       inlineTextEditor.style.width = `${Math.max(120, obj.w * state.zoom)}px`;
@@ -1221,8 +1263,17 @@
 
     function syncToolbarToSelected(obj) {
       if (!obj) return;
-      document.getElementById('colorPicker').value = obj.color;
-      state.color = obj.color;
+      const $ = (id) => document.getElementById(id);
+      if (obj.type !== 'text') $('colorPicker').value = state.color = obj.color;
+      $('transparencySelect').value = state.transparency = obj.transparency || 0;
+      if (obj.type === 'text') {
+        $('textColorPicker').value = state.textColor = obj.color;
+        state.textBg = obj.bg || null;
+        $('textBgOn').checked = !!obj.bg;
+        if (obj.bg) $('textBgPicker').value = obj.bg;
+        $('outlineSelect').value = state.outline = obj.outline || 0;
+        $('outlineColorPicker').value = state.outlineColor = obj.outlineColor || '#ffffff';
+      }
       if (obj.strokeWidth) {
         document.getElementById('strokeWidthSlider').value = obj.strokeWidth;
         document.getElementById('strokeWidthVal').textContent = obj.strokeWidth;
@@ -1257,7 +1308,7 @@
       if (state.selected) {
         const page = state.pages[state.selected.pageIndex];
         const obj = page?.objects.find((o) => o.id === state.selected.objId);
-        if (obj) {
+        if (obj && obj.type !== 'text') {
           obj.color = state.color;
           renderPage(state.selected.pageIndex);
         }
@@ -1300,6 +1351,26 @@
         }
       }
     });
+
+    function applyToSelected(props, textOnly = true) {
+      if (!state.selected) return;
+      const { pageIndex, objId } = state.selected;
+      const obj = state.pages[pageIndex]?.objects.find((o) => o.id === objId);
+      if (!obj || (textOnly && obj.type !== 'text')) return;
+      Object.assign(obj, props);
+      renderPage(pageIndex);
+    }
+    const on = (id, type, fn) => document.getElementById(id).addEventListener(type, (e) => fn(e.target));
+    on('transparencySelect', 'change', (t) => applyToSelected({ transparency: (state.transparency = Number(t.value)) }, false));
+    on('textColorPicker', 'input', (t) => applyToSelected({ color: (state.textColor = t.value) }));
+    const applyBg = () => {
+      state.textBg = document.getElementById('textBgOn').checked ? document.getElementById('textBgPicker').value : null;
+      applyToSelected({ bg: state.textBg });
+    };
+    on('textBgOn', 'change', applyBg);
+    on('textBgPicker', 'input', () => { document.getElementById('textBgOn').checked = true; applyBg(); });
+    on('outlineSelect', 'change', (t) => applyToSelected({ outline: (state.outline = Number(t.value)) }));
+    on('outlineColorPicker', 'input', (t) => applyToSelected({ outlineColor: (state.outlineColor = t.value) }));
 
     deleteSelectedBtn.addEventListener('click', deleteSelectedObject);
     document.getElementById('addPageBtn').addEventListener('click', () => {
@@ -1642,6 +1713,7 @@
     ['pointerup', 'click', 'change'].forEach((t) => window.addEventListener(t, () => setTimeout(commit)));
     inlineTextEditor.addEventListener('blur', commit);
 
+    const TOOL_KEYS = { KeyF: 'highlighter', KeyR: 'line', KeyT: 'text', KeyA: 'select' };
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === inlineTextEditor || e.target.id === 'nameInput') return;
       const mod = e.ctrlKey || e.metaKey;
@@ -1651,6 +1723,7 @@
       else if (mod && e.code === 'KeyY') travel(1);
       else if (mod && e.code === 'KeyO') fileInput.click();
       else if (!mod && e.code === 'KeyZ') setTool(state.currentTool === 'zoom' ? 'select' : 'zoom');
+      else if (!mod && !e.altKey && TOOL_KEYS[e.code]) setTool(TOOL_KEYS[e.code]);
       else done = false;
       if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
       else if (e.key === 'Delete' || e.key === 'Backspace') setTimeout(commit);
