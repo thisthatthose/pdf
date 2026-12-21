@@ -5,46 +5,94 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PDF 뷰어 &amp; 에디터</title>
   <meta name="theme-color" content="#0f766e" />
-  <link rel="manifest" href="./manifest.webmanifest?v=pdf-2" />
+  <meta name="application-name" content="PDF 뷰어" />
+  <link rel="manifest" href="./manifest.webmanifest?v=pdf-3" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; max-width: 520px; width: calc(100% - 32px); box-shadow: 0 20px 40px rgba(0,0,0,0.35); }
-    h1 { margin: 0 0 10px; font-size: 1.5rem; }
-    p { margin: 0 0 20px; color: #cbd5e1; line-height: 1.6; font-size: 0.95rem; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #0d9488; color: #fff; font-size: 0.78rem; font-weight: 600; margin-bottom: 12px; }
-    button { background: #0d9488; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
-    button:hover { background: #0f766e; }
-    .status { margin-top: 14px; font-size: 0.85rem; color: #94a3b8; }
+    :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --txt:#f8fafc; --sub:#94a3b8; --pri:#0d9488; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; display:flex; flex-direction:column; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:700; }
+    .pill { font-size:.75rem; padding:4px 10px; border-radius:999px; background:#0f766e; color:#fff; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px; background:#111827; border-bottom:1px solid var(--line); }
+    button { background:var(--pri); color:#fff; border:none; border-radius:8px; padding:8px 12px; font-weight:600; cursor:pointer; }
+    button.sec { background:#334155; }
+    main { flex:1; display:grid; place-items:center; padding:16px; }
+    iframe { width:100%; height:calc(100vh - 165px); border:1px solid var(--line); border-radius:12px; background:#1e293b; }
+    .empty { text-align:center; color:var(--sub); padding:40px 16px; }
+    .status { padding:8px 16px; font-size:.8rem; color:var(--sub); border-top:1px solid var(--line); background:var(--card); }
   </style>
 </head>
 <body>
-  <main class="card">
-    <span class="badge">PWA 독립 식별자: /pdf/</span>
-    <h1>PDF 뷰어 &amp; 에디터</h1>
-    <p>기존 DJP / WebCanvas와 분리된 <strong>PDF 전용 PWA 설정</strong>이 적용된 기본 템플릿입니다. 기존 앱의 본문 HTML을 이 파일의 <code>&lt;body&gt;</code> 영역에 그대로 옮겨 사용하면 됩니다.</p>
-    <button id="refreshBtn" type="button">캐시 새로고침</button>
-    <div class="status" id="status">Service Worker 준비 중...</div>
+  <header>
+    <div class="brand">
+      <img src="./icon.svg" alt="" width="24" height="24" style="border-radius:6px;" />
+      <span>PDF 뷰어 &amp; 에디터</span>
+      <span class="pill">scope: /pdf/</span>
+    </div>
+    <button id="installBtn" type="button" style="display:none;">앱 설치</button>
+  </header>
+
+  <div class="toolbar">
+    <input id="pdfInput" type="file" accept="application/pdf" hidden />
+    <button id="openBtn" type="button">PDF 열기</button>
+    <button id="clearBtn" type="button" class="sec">닫기</button>
+    <button id="resetBtn" type="button" class="sec">캐시 초기화</button>
+  </div>
+
+  <main id="viewerArea">
+    <div class="empty">「PDF 열기」를 눌러 로컬 PDF 파일을 바로 확인하세요.</div>
   </main>
+  <div class="status" id="status">독립 PWA 준비 중...</div>
 
   <script>
+    const viewerArea = document.getElementById('viewerArea');
     const statusEl = document.getElementById('status');
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=pdf-2', { scope: './' })
-        .then((reg) => {
-          statusEl.textContent = 'Service Worker 등록 완료 (scope: ' + reg.scope + ')';
-        })
-        .catch((err) => {
-          statusEl.textContent = 'Service Worker 등록 실패: ' + err.message;
-        });
-    }
-    document.getElementById('refreshBtn').addEventListener('click', async () => {
+    let currentUrl = null;
+
+    document.getElementById('openBtn').onclick = () => document.getElementById('pdfInput').click();
+    document.getElementById('pdfInput').onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(f);
+      viewerArea.innerHTML = `<iframe src="${currentUrl}" title="${f.name}"></iframe>`;
+      statusEl.textContent = '열린 파일: ' + f.name;
+    };
+
+    document.getElementById('clearBtn').onclick = () => {
+      if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
+      viewerArea.innerHTML = '<div class="empty">「PDF 열기」를 눌러 로컬 PDF 파일을 바로 확인하세요.</div>';
+    };
+
+    document.getElementById('resetBtn').onclick = async () => {
       if ('caches' in window) {
         const keys = await caches.keys();
         await Promise.all(keys.filter((k) => k.startsWith('pdf-')).map((k) => caches.delete(k)));
       }
       location.reload();
+    };
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
     });
+    installBtn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=pdf-3', { scope: './' })
+        .then((reg) => { statusEl.textContent = 'Service Worker 정상 등록 (scope: ' + reg.scope + ')'; })
+        .catch((err) => { statusEl.textContent = 'Service Worker 오류: ' + err.message; });
+    }
   </script>
 </body>
 </html>

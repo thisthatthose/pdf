@@ -2,7 +2,7 @@
   "id": "/pdf/",
   "name": "PDF 뷰어 & 에디터",
   "short_name": "PDF 뷰어",
-  "description": "PDF 뷰어 및 에디터 독립 PWA 애플리케이션",
+  "description": "독립 실행형 PDF 뷰어 및 에디터 PWA",
   "start_url": "/pdf/",
   "scope": "/pdf/",
   "display": "standalone",
