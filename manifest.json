@@ -1,0 +1,32 @@
+{
+ "id": "./",
+ "name": "간단한 PDF 뷰어 & 에디터",
+ "short_name": "PDF 에디터",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#e5e7eb",
+ "theme_color": "#1e293b",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ],
+ "file_handlers": [
+  {
+   "action": "./",
+   "accept": {
+    "application/pdf": [
+     ".pdf"
+    ]
+   }
+  }
+ ]
+}
