@@ -37,8 +37,8 @@
       const u = (f) => new URL(f, location.href.split(/[?#]/)[0]).href;
       const m = {
         id: '/kr-pdf-viewer-editor', name, short_name: name, start_url: u('./'), scope: u('./'),
-        display: 'standalone', background_color: '#e5e7eb', theme_color: '#121316',
-        icons: [192, 512].map((n) => ({ src: u(`icon-${n}.png`), sizes: `${n}x${n}`, type: 'image/png' })),
+        display: 'standalone', background_color: '#0e0f12', theme_color: '#121316',
+        icons: [192, 512].map((n) => ({ src: u(`icon-${n}.png?v=4`), sizes: `${n}x${n}`, type: 'image/png' })),
         file_handlers: [{ action: u('./'), accept: { 'application/pdf': ['.pdf'] } }],
       };
       document.querySelector('link[rel="manifest"]')?.remove();
@@ -49,7 +49,8 @@
       document.title = name;
     }
   </script>
-  <link rel="icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="data:image/png;base64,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" />
+  <link rel="apple-touch-icon" href="./icon-192.png?v=4" />
   <meta name="theme-color" content="#121316" />
 
   <style>
@@ -199,6 +200,7 @@
     .key.danger,.key.danger i{color:var(--red)}
     .lcd{display:inline-block;min-width:58px;padding:5px 8px;text-align:center;background:#040506;border:1px solid var(--line);border-radius:3px;color:#aeeaff;font:700 13px/1.3 ui-monospace,Consolas,monospace;white-space:nowrap}
     .lcd.green{color:var(--green)}
+    .lcd.zooming{border-color:var(--blue);box-shadow:0 0 7px var(--blue)}
     .knob{display:flex;flex-direction:column;align-items:center;gap:2px;width:54px;cursor:ns-resize;touch-action:none;outline:none;font-size:10px;font-weight:700;color:var(--label);white-space:nowrap}
     .knob svg{width:42px;height:42px;overflow:visible}
     .knob .arc{fill:none;stroke-width:3;stroke-linecap:round}
@@ -260,10 +262,8 @@
       <div class="mod" id="fileMod">
         <button id="appName" title="클릭해서 프로그램 이름 바꾸기">daijou viewer</button>
         <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="hidden" />
-        <button data-tool="select" class="tool-btn key" title="선택 / 이동 / 크기 조절 (A, Esc)"><span class="led"></span><i class="fa-solid fa-arrow-pointer"></i>선택 A</button>
       </div>
       <div class="mod" id="rightMod" style="margin-left:auto">
-        <button data-tool="zoom" class="tool-btn key" title="ZOOM (Z) - 드래그 확대 / Alt 축소, 다시 누르면 해제"><span class="led"></span>ZOOM</button>
         <span id="zoomLabel" class="lcd">100%</span>
         <input type="range" id="zoomRange" min="0" max="100" hidden />
         <div class="knob" data-for="zoomRange" data-label="ZOOM" title="끌어서 확대/축소, 길게 누르면 100%" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
@@ -274,6 +274,7 @@
     </div>
     <div class="rack" id="toolRow">
       <div class="mod" id="penMod">
+        <button data-tool="select" class="tool-btn key" title="선택 / 이동 / 크기 조절 (A, Esc)"><span class="led"></span><i class="fa-solid fa-arrow-pointer"></i>선택 A</button>
         <button data-tool="highlighter" class="tool-btn key" title="형광펜 직선 (F, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-highlighter"></i>형광펜 F</button>
         <label class="pad"><input type="color" id="colorPicker" value="#facc15" />COLOR</label>
         <input type="range" id="strokeWidthSlider" min="1" max="40" value="16" hidden />
@@ -1940,7 +1941,8 @@
       const sel = state.selected && state.pages[state.selected.pageIndex]?.objects.find((o) => o.id === state.selected.objId);
       const kind = sel ? sel.type : state.currentTool;
       const isText = kind === 'text';
-      el('penMod').classList.toggle('on', kind === 'highlighter' || kind === 'line');
+      el('penMod').classList.toggle('on', kind === 'select' || kind === 'highlighter' || kind === 'line');
+      zoomLabel.classList.toggle('zooming', state.currentTool === 'zoom');
       el('textMod').classList.toggle('on', isText);
     }
 
