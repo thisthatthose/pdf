@@ -200,7 +200,7 @@
     .key.danger,.key.danger i{color:var(--red)}
     .lcd{display:inline-block;min-width:58px;padding:5px 8px;text-align:center;background:#040506;border:1px solid var(--line);border-radius:3px;color:#aeeaff;font:700 13px/1.3 ui-monospace,Consolas,monospace;white-space:nowrap}
     .lcd.green{color:var(--green)}
-    .lcd.zooming{border-color:var(--blue);box-shadow:0 0 7px var(--blue)}
+    .knob.zooming svg{filter:drop-shadow(0 0 5px var(--blue))}
     .knob{display:flex;flex-direction:column;align-items:center;gap:2px;width:54px;cursor:ns-resize;touch-action:none;outline:none;font-size:10px;font-weight:700;color:var(--label);white-space:nowrap}
     .knob svg{width:42px;height:42px;overflow:visible}
     .knob .arc{fill:none;stroke-width:3;stroke-linecap:round}
@@ -264,7 +264,7 @@
         <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="hidden" />
       </div>
       <div class="mod" id="rightMod" style="margin-left:auto">
-        <span id="zoomLabel" class="lcd">100%</span>
+        <span id="zoomLabel" hidden>100%</span>
         <input type="range" id="zoomRange" min="0" max="100" hidden />
         <div class="knob" data-for="zoomRange" data-label="ZOOM" title="끌어서 확대/축소, 길게 누르면 100%" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
         <button id="openFileBtn" class="key" title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기 (Ctrl+O)"><i class="fa-regular fa-folder-open"></i>열기</button>
@@ -276,12 +276,12 @@
       <div class="mod" id="penMod">
         <button data-tool="select" class="tool-btn key" title="선택 / 이동 / 크기 조절 (A, Esc)"><span class="led"></span><i class="fa-solid fa-arrow-pointer"></i>선택 A</button>
         <button data-tool="highlighter" class="tool-btn key" title="형광펜 직선 (F, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-highlighter"></i>형광펜 F</button>
-        <label class="pad"><input type="color" id="colorPicker" value="#facc15" />COLOR</label>
         <input type="range" id="strokeWidthSlider" min="1" max="40" value="16" hidden />
         <span id="strokeWidthVal" class="hidden">16</span>
         <button id="widthKey" class="key" title="굵기: 누를 때마다 1→2→3→4→5 단계"><i class="fa-solid fa-grip-lines"></i><span id="widthLabel">굵기 3</span></button>
         <select hidden id="transparencySelect"><option value="0">0%</option><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option></select>
         <button id="clearKey" class="key" title="투명도: 누를 때마다 0→1→2→3 단계 (30/50/70%)"><i class="fa-solid fa-droplet"></i><span id="clearLabel">투명 0</span></button>
+        <label class="pad"><input type="color" id="colorPicker" value="#facc15" />COLOR</label>
       </div>
       <div class="mod" id="textMod">
         <button data-tool="text" class="tool-btn key" title="글상자 추가 (T, 더블클릭 편집)"><span class="led"></span><i class="fa-solid fa-font"></i>글상자 T</button>
@@ -1942,7 +1942,7 @@
       const kind = sel ? sel.type : state.currentTool;
       const isText = kind === 'text';
       el('penMod').classList.toggle('on', kind === 'select' || kind === 'highlighter' || kind === 'line');
-      zoomLabel.classList.toggle('zooming', state.currentTool === 'zoom');
+      document.querySelector('.knob[data-for=zoomRange]').classList.toggle('zooming', state.currentTool === 'zoom');
       el('textMod').classList.toggle('on', isText);
     }
 
