@@ -37,7 +37,7 @@
       const u = (f) => new URL(f, location.href.split(/[?#]/)[0]).href;
       const m = {
         id: '/kr-pdf-viewer-editor', name, short_name: name, start_url: u('./'), scope: u('./'),
-        display: 'standalone', background_color: '#e5e7eb', theme_color: '#1e293b',
+        display: 'standalone', background_color: '#e5e7eb', theme_color: '#121316',
         icons: [192, 512].map((n) => ({ src: u(`icon-${n}.png`), sizes: `${n}x${n}`, type: 'image/png' })),
         file_handlers: [{ action: u('./'), accept: { 'application/pdf': ['.pdf'] } }],
       };
@@ -50,7 +50,7 @@
     }
   </script>
   <link rel="icon" href="./icon-192.png" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#121316" />
 
   <style>
     :root {
@@ -179,125 +179,109 @@
     @media print{#pagesContainer{padding:0!important;min-width:0}.page-wrapper{width:var(--pw)!important;height:var(--ph)!important}}
   </style>
 <script>setManifest(getAppName());</script>
+
+  <!-- 콘솔 UI -->
+  <style>
+    :root{--bg:#0e0f12;--panel:#1a1c20;--line:#2d3036;--key:#202227;--label:#8b929c;--ink:#c9ced6;--blue:#16c8ff;--orange:#ff9f1a;--green:#3ddc84;--red:#e0475b}
+    body{background:var(--bg);color:var(--ink);color-scheme:dark}
+    .rack{display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:#121316;border-bottom:1px solid var(--line)}
+    .mod{display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:74px;background:var(--panel);border:1px solid var(--line);border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.03);flex:0 0 auto}
+    .mod.grow{flex:1 0 auto}
+    .tag{display:flex;flex-direction:column;align-items:center;gap:6px;width:44px;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--label)}
+    .led{width:7px;height:7px;border-radius:50%;background:#15171a;border:1px solid #3a3e45;flex:none}
+    .on>.led,.on>.tag>.led{background:var(--blue);border-color:var(--blue);box-shadow:0 0 7px 1px var(--blue)}
+    .key{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:52px;height:52px;padding:0 8px;background:var(--key);border:1px solid var(--line);border-radius:4px;color:var(--ink);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .key:hover{background:#282b31}
+    .key:active{transform:translateY(1px);background:#17181c}
+    .key i{font-size:15px;color:#a9b0ba}
+    .key .led{position:absolute;top:4px;left:4px;width:6px;height:6px}
+    .key.hidden{display:none}
+    .key.danger,.key.danger i{color:var(--red)}
+    .lcd{display:inline-block;min-width:58px;padding:5px 8px;text-align:center;background:#040506;border:1px solid var(--line);border-radius:3px;color:#aeeaff;font:700 13px/1.3 ui-monospace,Consolas,monospace;white-space:nowrap}
+    .lcd.green{color:var(--green)}
+    .knob{display:flex;flex-direction:column;align-items:center;gap:2px;width:54px;cursor:ns-resize;touch-action:none;outline:none;font-size:10px;font-weight:700;color:var(--label);white-space:nowrap}
+    .knob svg{width:42px;height:42px;overflow:visible}
+    .knob .arc{fill:none;stroke-width:3;stroke-linecap:round}
+    .knob:focus-visible svg{filter:drop-shadow(0 0 4px var(--c))}
+    .pad{display:flex;flex-direction:column;align-items:center;gap:4px;width:44px;font-size:10px;font-weight:700;color:var(--label);white-space:nowrap;cursor:pointer}
+    .pad input[type=color]{width:34px;height:34px;padding:3px;background:var(--key);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+    .pad input::-webkit-color-swatch-wrapper{padding:0}
+    .pad input::-webkit-color-swatch{border:0;border-radius:2px}
+    .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:5px 8px;background:#121316;border-top:1px solid var(--line);font-size:11px;color:var(--label)}
+    .bar kbd{background:var(--key);border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--ink)}
+    #appName{font-weight:800;letter-spacing:.02em;max-width:150px;font-size:12px;line-height:1.3;text-align:left;color:var(--ink)}
+    #thumbs{background:#131417;border-right:1px solid var(--line)}
+    #thumbs button{background:var(--panel);border:1px solid var(--line)}
+    #thumbs button.sel{border-color:var(--orange);box-shadow:0 0 8px rgba(255,159,26,.55)}
+    #workspace{background:var(--bg)}
+    .workspace-scroll::-webkit-scrollbar-track{background:#121316}
+    .workspace-scroll::-webkit-scrollbar-thumb{background:#3a3e45}
+    .toast{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blue);color:var(--ink)}
+    .toast.success{border-left-color:var(--green)}.toast.error{border-left-color:var(--red)}
+    @media (max-width:900px){
+      .rack{flex-wrap:nowrap;overflow-x:auto}
+      #toolRow{padding-top:0}
+      .mod.grow{flex:0 0 auto}
+    }
+  </style>
 </head>
 <body class="h-screen flex flex-col">
 
   <!-- 상단 툴바 -->
-  <header class="bg-slate-800 text-white shadow-md z-30 no-print">
-    <!-- 1행: 앱 타이틀, 파일 열기/저장/인쇄, 줌, PWA 가이드 -->
-    <div class="flex flex-wrap items-center justify-between px-4 py-2 border-b border-slate-700 gap-2">
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2 font-bold text-base tracking-tight">
-          <i class="fa-solid fa-file-pdf text-red-400 text-lg"></i>
-          <button id="appName" class="font-bold hover:underline" title="클릭해서 프로그램 이름 바꾸기">간단한 PDF 뷰어 & 에디터</button>
-        </div>
-        <span class="hidden sm:inline-block text-xs bg-slate-700 text-slate-300 px-2 py-0.5 rounded">원본 크기</span>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-1.5">
+  <header class="z-30 no-print">
+    <div class="rack">
+      <div class="mod on">
+        <div class="tag"><span class="led"></span>FILE</div>
+        <button id="appName" title="클릭해서 프로그램 이름 바꾸기">간단한 PDF 뷰어 &amp; 에디터</button>
         <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="hidden" />
-        <button id="openFileBtn" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg transition cursor-pointer" title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기">
-          <i class="fa-regular fa-folder-open"></i>
-          <span>파일 열기</span>
-        </button>
-
-        <button id="addPageBtn" class="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm px-2.5 py-1.5 rounded-lg transition" title="빈 A4 페이지 추가">
-          <i class="fa-solid fa-plus"></i>
-          <span class="hidden md:inline">페이지 추가</span>
-        </button>
-
-        <div class="h-5 w-px bg-slate-600 mx-1"></div>
-
-        <button id="savePdfBtn" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg transition" title="PDF로 저장 (Ctrl+S)">
-          <i class="fa-solid fa-floppy-disk"></i>
-          <span>PDF 저장</span>
-        </button>
-
-        <button id="printBtn" class="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm px-2.5 py-1.5 rounded-lg transition" title="인쇄 (Ctrl+P)">
-          <i class="fa-solid fa-print"></i>
-          <span class="hidden md:inline">인쇄</span>
-        </button>
-
-        <div class="h-5 w-px bg-slate-600 mx-1"></div>
-
-        <!-- 줌 컨트롤 -->
-        <div class="flex items-center bg-slate-700 rounded-lg overflow-hidden">
-          <button id="zoomOutBtn" class="px-2 py-1.5 hover:bg-slate-600 text-xs transition" title="축소 (-)">
-            <i class="fa-solid fa-magnifying-glass-minus"></i>
-          </button>
-          <span id="zoomLabel" class="px-2 text-xs font-medium min-w-[48px] text-center">100%</span>
-          <button id="zoomInBtn" class="px-2 py-1.5 hover:bg-slate-600 text-xs transition" title="확대 (+)">
-            <i class="fa-solid fa-magnifying-glass-plus"></i>
-          </button>
-          <button id="zoomResetBtn" class="px-2 py-1.5 hover:bg-slate-600 text-xs border-l border-slate-600 transition" title="원복 (0)">
-            원복
-          </button>
-        </div>
-
-        <button id="pwaGuideBtn" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm px-2.5 py-1.5 rounded-lg transition ml-1" title="GitHub Pages PWA 설치 및 PDF 연결 가이드">
-          <i class="fa-solid fa-download"></i>
-          <span class="hidden sm:inline">앱 설치</span>
-        </button>
+        <button id="openFileBtn" class="key " title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기 (Ctrl+O)"><i class="fa-regular fa-folder-open"></i>열기</button>
+        <button id="addPageBtn" class="key " title="빈 A4 페이지 추가"><i class="fa-solid fa-plus"></i>페이지</button>
+        <button id="savePdfBtn" class="key " title="PDF로 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</button>
+        <button id="printBtn" class="key " title="인쇄 (Ctrl+P)"><i class="fa-solid fa-print"></i>인쇄</button>
+        <button id="pwaGuideBtn" class="key " title="앱 설치 및 PDF 연결 가이드"><i class="fa-solid fa-download"></i>설치</button>
+      </div>
+      <div class="mod grow on">
+        <div class="tag"><span class="led"></span>ZOOM</div>
+        <span id="zoomLabel" class="lcd">100%</span>
+        <input type="range" id="zoomRange" min="0" max="100" hidden />
+        <div class="knob" data-for="zoomRange" data-label="ZOOM" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
+        <button id="zoomOutBtn" class="key " title="축소 (-)"><i class="fa-solid fa-minus"></i></button>
+        <button id="zoomInBtn" class="key " title="확대 (+)"><i class="fa-solid fa-plus"></i></button>
+        <button id="zoomResetBtn" class="key " title="원복 (0)"><i class="fa-solid fa-rotate-left"></i>원복</button>
       </div>
     </div>
 
-    <!-- 2행: 편집 도구 (선택/형광펜/직선/글상자/돋보기 및 속성) -->
-    <div class="flex flex-wrap items-center gap-2 px-4 py-2 bg-slate-900/60 text-xs sm:text-sm">
-      <!-- 도구 버튼 그룹 -->
-      <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700">
-        <button data-tool="select" class="tool-btn active flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-600 text-white transition" title="선택 / 이동 / 크기 조절 (A, Esc)">
-          <i class="fa-solid fa-arrow-pointer"></i>
-          <span class="hidden sm:inline">선택(A)</span>
-        </button>
-        <button data-tool="highlighter" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="형광펜 직선 (F, Shift: 45° 고정)">
-          <i class="fa-solid fa-highlighter"></i>
-          <span class="hidden sm:inline">형광펜(F)</span>
-        </button>
-        <button data-tool="line" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="직선 (R, Shift: 45° 고정)">
-          <i class="fa-solid fa-slash"></i>
-          <span class="hidden sm:inline">직선(R)</span>
-        </button>
-        <button data-tool="text" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="글상자 추가 (T, 클릭하여 추가, 더블클릭 편집)">
-          <i class="fa-solid fa-font"></i>
-          <span class="hidden sm:inline">글상자(T)</span>
-        </button>
-        <button data-tool="zoom" class="tool-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-slate-700 text-slate-200 transition" title="돋보기 모드 (Z) - 드래그 확대 / Alt 축소">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <span class="hidden sm:inline">돋보기(Z)</span>
-        </button>
+    <div class="rack" id="toolRow">
+      <div class="mod on">
+        <div class="tag"><span class="led"></span>TOOL</div>
+        <button data-tool="select" class="tool-btn key" title="선택 / 이동 / 크기 조절 (A, Esc)"><span class="led"></span><i class="fa-solid fa-arrow-pointer"></i>선택 A</button>
+        <button data-tool="highlighter" class="tool-btn key" title="형광펜 직선 (F, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-highlighter"></i>형광펜 F</button>
+        <button data-tool="line" class="tool-btn key" title="직선 (R, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-slash"></i>직선 R</button>
+        <button data-tool="text" class="tool-btn key" title="글상자 추가 (T, 더블클릭 편집)"><span class="led"></span><i class="fa-solid fa-font"></i>글상자 T</button>
+        <button data-tool="zoom" class="tool-btn key" title="돋보기 (Z) - 드래그 확대 / Alt 축소"><span class="led"></span><i class="fa-solid fa-magnifying-glass"></i>돋보기 Z</button>
       </div>
-
-      <div class="h-5 w-px bg-slate-600 hidden sm:block"></div>
-
-      <!-- 공통 속성: 색상 & 굵기 -->
-      <div class="flex items-center gap-2 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-        <label class="flex items-center gap-1.5 text-slate-300 text-xs">
-          <span>색상</span>
-          <input type="color" id="colorPicker" value="#facc15" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" />
-        </label>
-        <div class="h-4 w-px bg-slate-600"></div>
-        <label class="flex items-center gap-1.5 text-slate-300 text-xs">
-          <span>굵기</span>
-          <input type="range" id="strokeWidthSlider" min="1" max="40" value="16" class="w-16 sm:w-20 accent-blue-500" />
-          <span id="strokeWidthVal" class="w-6 text-right font-mono">16</span>
-        </label>
+      <div class="mod" id="penMod">
+        <div class="tag"><span class="led"></span>PEN</div>
+        <label class="pad"><input type="color" id="colorPicker" value="#facc15" />COLOR</label>
+        <input type="range" id="strokeWidthSlider" min="1" max="40" value="16" hidden />
+        <span id="strokeWidthVal" class="hidden">16</span>
+        <div class="knob" data-for="strokeWidthSlider" data-label="WIDTH" style="--c:var(--orange)" tabindex="0" role="slider" aria-label="WIDTH"></div>
+        <select hidden id="transparencySelect"><option value="0">0%</option><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option></select>
+        <div class="knob" data-for="transparencySelect" data-label="CLEAR" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="CLEAR"></div>
       </div>
-
-      <!-- 글상자 전용 속성 -->
-      <div class="flex items-center gap-2 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-        <label class="flex items-center gap-1 text-slate-300 text-xs">
-          <span>글꼴</span>
-          <select id="fontFamilySelect" class="bg-slate-700 text-white rounded px-2 py-0.5 text-xs outline-none cursor-pointer">
+      <div class="mod" id="textMod">
+        <div class="tag"><span class="led"></span>TEXT</div>
+        <select hidden id="fontFamilySelect">
             <option value="'Noto Serif KR', serif">명조 (Noto Serif)</option>
             <option value="'Noto Sans KR', sans-serif" selected>고딕 (Noto Sans)</option>
             <option value="'Gaegu', cursive">귀여운 (Gaegu)</option>
             <option value="'East Sea Dokdo', cursive">무서운 (동해독도)</option>
           </select>
-        </label>
-        <div class="h-4 w-px bg-slate-600"></div>
-        <label class="flex items-center gap-1 text-slate-300 text-xs">
-          <span>크기</span>
-          <select id="fontSizeSelect" class="bg-slate-700 text-white rounded px-1.5 py-0.5 text-xs outline-none cursor-pointer">
+        <button class="key font-key font-serif-kr" data-i="0"><span class="led"></span>명조</button>
+        <button class="key font-key font-sans-kr" data-i="1"><span class="led"></span>고딕</button>
+        <button class="key font-key font-cute-kr" data-i="2"><span class="led"></span>귀여운</button>
+        <button class="key font-key font-scary-kr" data-i="3"><span class="led"></span>무서운</button>
+        <select hidden id="fontSizeSelect">
             <option value="14">14px</option>
             <option value="18">18px</option>
             <option value="22" selected>22px</option>
@@ -306,24 +290,19 @@
             <option value="48">48px</option>
             <option value="64">64px</option>
           </select>
-        </label>
+        <div class="knob" data-for="fontSizeSelect" data-label="SIZE" style="--c:var(--ink)" tabindex="0" role="slider" aria-label="SIZE"></div>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-        <label class="flex items-center gap-1 text-slate-300 text-xs">투명도 <select id="transparencySelect" class="bg-slate-700 text-white rounded px-1.5 py-0.5 text-xs outline-none cursor-pointer"><option value="0">0%</option><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option></select></label>
+      <div class="mod grow" id="styleMod">
+        <div class="tag"><span class="led"></span>STYLE</div>
+        <label class="pad"><input type="color" id="textColorPicker" value="#111827" />글자색</label>
+        <input type="checkbox" id="textBgOn" hidden />
+        <button id="bgKey" class="key" title="글상자 배경 켜기/끄기"><span class="led"></span>배경</button>
+        <label class="pad"><input type="color" id="textBgPicker" value="#ffffff" />배경색</label>
+        <select hidden id="outlineSelect"><option value="0">없음</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+        <div class="knob" data-for="outlineSelect" data-label="EDGE" style="--c:var(--ink)" tabindex="0" role="slider" aria-label="EDGE"></div>
+        <label class="pad"><input type="color" id="outlineColorPicker" value="#ffffff" />테두리색</label>
+        <button id="deleteSelectedBtn" class="hidden key danger" title="선택한 항목 삭제 (Delete)"><i class="fa-regular fa-trash-can"></i>삭제</button>
       </div>
-      <div class="flex flex-wrap items-center gap-2 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-        <label class="flex items-center gap-1 text-slate-300 text-xs">글자색 <input type="color" id="textColorPicker" value="#111827" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" /></label>
-        <label class="flex items-center gap-1 text-slate-300 text-xs">배경색 <input type="checkbox" id="textBgOn" /><input type="color" id="textBgPicker" value="#ffffff" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" /></label>
-        <label class="flex items-center gap-1 text-slate-300 text-xs">글자 테두리 <select id="outlineSelect" class="bg-slate-700 text-white rounded px-1.5 py-0.5 text-xs outline-none cursor-pointer"><option value="0">없음</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-        <label class="flex items-center gap-1 text-slate-300 text-xs">테두리색 <input type="color" id="outlineColorPicker" value="#ffffff" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" /></label>
-      </div>
-
-      <!-- 선택 오브젝트 삭제 버튼 -->
-      <button id="deleteSelectedBtn" class="hidden flex items-center gap-1 bg-red-600/80 hover:bg-red-600 text-white px-2.5 py-1 rounded-lg text-xs transition ml-auto" title="선택한 항목 삭제 (Delete)">
-        <i class="fa-regular fa-trash-can"></i>
-        <span>삭제</span>
-      </button>
     </div>
   </header>
 
@@ -339,20 +318,19 @@
   </div>
 
   <!-- 하단 상태 표시줄 -->
-  <footer class="bg-slate-800 text-slate-300 text-xs px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 no-print">
-    <div class="flex items-center gap-3">
-      <span id="pageInfo">페이지: 1 / 1</span>
-      <span class="text-slate-600">|</span>
-      <span id="statusText">준비됨 (PDF, 이미지, TXT 파일을 드래그해서 놓으세요)</span>
+  <footer class="bar no-print">
+    <div class="flex items-center gap-2 min-w-0">
+      <span id="pageInfo" class="lcd">페이지: 1 / 1</span>
+      <span id="statusText" class="lcd green">준비됨 (PDF, 이미지, TXT 파일을 드래그해서 놓으세요)</span>
     </div>
-    <div class="hidden md:flex items-center gap-3 text-slate-400">
-      <span><kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded">Ctrl+S</kbd> PDF 저장</span>
-      <span><kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded">Ctrl+P</kbd> 인쇄</span>
-      <span><kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded">Z</kbd> 돋보기 (+드래그 / Alt-)</span>
-      <span><kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded">+/-/0</kbd> 확대/축소/원복</span>
-      <span><kbd class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded">Del</kbd> 선택 삭제</span>
+    <div class="hidden lg:flex items-center gap-3">
+      <span><kbd>Ctrl+Z</kbd> 되돌리기</span>
+      <span><kbd>Space</kbd>+드래그 화면 이동</span>
+      <span><kbd>+ - 0</kbd> 확대/축소/원복</span>
+      <span><kbd>Del</kbd> 삭제</span>
     </div>
   </footer>
+  <style>#statusText{white-space:normal;text-align:left;font-size:11px}</style>
 
   <!-- 토스트 알림 컨테이너 -->
   <div id="toastContainer" class="fixed bottom-12 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
@@ -452,11 +430,7 @@
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toastContainer');
       const el = document.createElement('div');
-      const bg =
-        type === 'success' ? 'bg-emerald-600' :
-        type === 'error' ? 'bg-red-600' :
-        'bg-slate-800';
-      el.className = `${bg} text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-all duration-300 opacity-0 translate-y-2`;
+      el.className = `toast ${type} text-xs sm:text-sm px-4 py-2.5 rounded shadow-lg pointer-events-auto transition-all duration-300 opacity-0 translate-y-2`;
       el.textContent = msg;
       container.appendChild(el);
       requestAnimationFrame(() => {
@@ -543,6 +517,7 @@
 
     function applyZoomToDOM() {
       zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+      refreshConsole();
       document.querySelectorAll('.page-wrapper').forEach((wrapper) => {
         sizeWrapper(wrapper, state.pages[wrapper.dataset.pageIndex]);
         const canvas = wrapper.querySelector('canvas');
@@ -841,7 +816,7 @@
     }
     function markThumb() {
       [...document.getElementById('thumbs').children].forEach((b, i) => {
-        b.className = 'block w-full mb-2 p-1 rounded ' + (i === state.activePageIndex ? 'bg-blue-500' : 'hover:bg-slate-600');
+        b.className = 'block w-full mb-2 p-1 rounded ' + (i === state.activePageIndex ? 'sel' : '');
       });
     }
 
@@ -1236,13 +1211,7 @@
     function setTool(tool) {
       state.currentTool = tool;
       document.querySelectorAll('.tool-btn').forEach((btn) => {
-        if (btn.dataset.tool === tool) {
-          btn.classList.add('bg-blue-600', 'text-white');
-          btn.classList.remove('hover:bg-slate-700', 'text-slate-200');
-        } else {
-          btn.classList.remove('bg-blue-600', 'text-white');
-          btn.classList.add('hover:bg-slate-700', 'text-slate-200');
-        }
+        btn.classList.toggle('on', btn.dataset.tool === tool);
       });
       applyZoomToDOM();
       if (tool === 'zoom') {
@@ -1253,6 +1222,7 @@
     }
 
     function updateDeleteBtn() {
+      setTimeout(refreshConsole);
       if (state.selected) {
         deleteSelectedBtn.classList.remove('hidden');
       } else {
@@ -1776,10 +1746,116 @@
     // 입력 중에는 단축키가 동작하지 않게 함
     nameInput.addEventListener('keydown', (e) => e.stopPropagation());
 
+    // =========================================================================
+    // 콘솔 UI: 노브·LED를 기존 입력 요소(숨김)에 연결
+    // =========================================================================
+    const el = (id) => document.getElementById(id);
+    const ZMIN = 0.1, ZMAX = 8;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // 노브가 다루는 값: 0 ~ last 단계
+    function knobModel(input) {
+      if (input.tagName === 'SELECT') {
+        return { last: input.options.length - 1, get: () => Math.max(0, input.selectedIndex), set: (i) => (input.selectedIndex = i),
+          text: () => input.options[input.selectedIndex]?.text ?? '' };
+      }
+      const min = Number(input.min), max = Number(input.max);
+      return { last: max - min, get: () => Number(input.value) - min, set: (i) => (input.value = i + min), text: () => input.value };
+    }
+
+    function arcPath(t) {
+      const pt = (d) => `${21 + 19 * Math.cos(d * Math.PI / 180)} ${21 + 19 * Math.sin(d * Math.PI / 180)}`;
+      const end = 135 + 270 * t;
+      return `M ${pt(135)} A 19 19 0 ${270 * t > 180 ? 1 : 0} 1 ${pt(end)}`;
+    }
+
+    const knobs = [...document.querySelectorAll('.knob')].map((node) => {
+      const input = el(node.dataset.for);
+      const m = knobModel(input);
+      const isZoom = input.id === 'zoomRange';
+      node.innerHTML = `<svg viewBox="0 0 42 42">
+        <path class="arc" stroke="#2d3036" d="${arcPath(1)}"/>
+        <path class="arc val" style="stroke:var(--c)" d=""/>
+        <circle cx="21" cy="21" r="13" fill="#24262c" stroke="#3a3e45"/>
+        <line class="ptr" x1="21" y1="10" x2="21" y2="16" style="stroke:var(--c)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg><span></span>`;
+
+      const draw = () => {
+        const t = m.last ? m.get() / m.last : 0;
+        node.querySelector('.val').setAttribute('d', t > 0.001 ? arcPath(t) : '');
+        node.querySelector('.ptr').setAttribute('transform', `rotate(${-135 + 270 * t} 21 21)`);
+        const text = isZoom ? node.dataset.label : `${node.dataset.label} ${m.text().replace('px', '')}`;
+        node.querySelector('span').textContent = text;
+        node.setAttribute('aria-valuetext', isZoom ? zoomLabel.textContent : m.text());
+      };
+      // 이벤트를 bubbles:false로 보내 드래그 중 되돌리기 기록이 쌓이지 않게 함
+      const apply = (i) => {
+        i = clamp(Math.round(i), 0, m.last);
+        if (i === m.get()) return;
+        m.set(i);
+        if (isZoom) setZoom(ZMIN * Math.pow(ZMAX / ZMIN, i / m.last));
+        else input.dispatchEvent(new Event(input.type === 'range' ? 'input' : 'change'));
+        draw();
+      };
+      const pixelsPerStep = Math.max(1.5, Math.min(24, 160 / m.last));
+      let drag = null, timer;
+      const later = () => { clearTimeout(timer); timer = setTimeout(commit, 300); };
+
+      node.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        node.setPointerCapture(e.pointerId);
+        node.focus();
+        drag = { x: e.clientX, y: e.clientY, start: m.get() };
+      });
+      node.addEventListener('pointermove', (e) => {
+        if (drag) apply(drag.start + (e.clientX - drag.x + drag.y - e.clientY) / pixelsPerStep);
+      });
+      ['pointerup', 'pointercancel'].forEach((t) => node.addEventListener(t, () => (drag = null)));
+      const nudge = (d) => { apply(m.get() + d * (m.last > 50 ? 3 : 1)); later(); };
+      node.addEventListener('wheel', (e) => { e.preventDefault(); nudge(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+      node.addEventListener('keydown', (e) => {
+        const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        e.stopPropagation();
+        nudge(d);
+      });
+      return draw;
+    });
+
+    function refreshConsole() {
+      el('zoomRange').value = Math.round(100 * Math.log(state.zoom / ZMIN) / Math.log(ZMAX / ZMIN));
+      knobs.forEach((draw) => draw());
+      document.querySelectorAll('.font-key').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === el('fontFamilySelect').selectedIndex));
+      el('bgKey').classList.toggle('on', el('textBgOn').checked);
+      // 지금 조작 대상인 모듈의 LED만 켬
+      const sel = state.selected && state.pages[state.selected.pageIndex]?.objects.find((o) => o.id === state.selected.objId);
+      const kind = sel ? sel.type : state.currentTool;
+      const isText = kind === 'text';
+      el('penMod').classList.toggle('on', kind === 'highlighter' || kind === 'line');
+      el('textMod').classList.toggle('on', isText);
+      el('styleMod').classList.toggle('on', isText);
+    }
+
+    document.querySelectorAll('.font-key').forEach((b) => b.addEventListener('click', () => {
+      const s = el('fontFamilySelect');
+      s.selectedIndex = Number(b.dataset.i);
+      s.dispatchEvent(new Event('change'));
+      refreshConsole();
+    }));
+    el('bgKey').addEventListener('click', () => {
+      const c = el('textBgOn');
+      c.checked = !c.checked;
+      c.dispatchEvent(new Event('change'));
+      refreshConsole();
+    });
+    el('textBgPicker').addEventListener('input', refreshConsole);
+
     // 초기화: 파일 연결 실행보다 먼저 빈 페이지를 만든다
     addPage();
     resetHistory();
     centerPage();
+    setTool('select');
 
     if ('launchQueue' in window) {
       window.launchQueue.setConsumer(async (launchParams) => {
