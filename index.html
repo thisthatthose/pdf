@@ -218,10 +218,30 @@
     .workspace-scroll::-webkit-scrollbar-thumb{background:#3a3e45}
     .toast{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blue);color:var(--ink)}
     .toast.success{border-left-color:var(--green)}.toast.error{border-left-color:var(--red)}
+    /* 압축 배치 */
+    .rackwrap{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#121316;border-bottom:1px solid var(--line)}
+    .rack{display:contents}
+    .mod,.mod.grow{flex:0 0 auto;min-height:56px;gap:4px;padding:4px 6px}
+    .tag{width:30px;gap:4px;font-size:9px}
+    .key{min-width:44px;height:46px;padding:0 5px;gap:3px;font-size:10px}
+    .knob{width:50px;gap:0;font-size:9px}
+    .knob svg{width:34px;height:34px}
+    .pad{width:38px;gap:2px;font-size:9px}
+    .pad input[type=color]{width:30px;height:30px}
+    .lcd{min-width:48px;padding:3px 5px;font-size:12px}
+    #appName{max-width:84px;font-size:11px}
+    .stack{display:flex;flex-direction:column;gap:3px}
+    .drop{height:22px;background:var(--key);color:var(--ink);border:1px solid var(--line);border-radius:3px;font-size:11px;font-weight:700;padding:0 2px;cursor:pointer}
+    #deleteSelectedBtn{position:absolute}
+    /* 설치 안내창 */
+    #pwaModal>div{background:var(--panel);border:1px solid var(--line)}
+    #pwaModal>div>div{background:var(--panel);color:var(--ink);border-color:var(--line)}
+    #nameInput{background:#040506;color:#aeeaff;border-color:#4a4f58}
+    #installBtn{background:#0b6f8c}
+    #closePwaModalBtn{background:var(--key);border:1px solid var(--line)}
     @media (max-width:900px){
-      .rack{flex-wrap:nowrap;overflow-x:auto}
-      #toolRow{padding-top:0}
-      .mod.grow{flex:0 0 auto}
+      .rackwrap{flex-direction:column;flex-wrap:nowrap}
+      .rack{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;padding:0;border:0}
     }
   </style>
 </head>
@@ -229,6 +249,7 @@
 
   <!-- 상단 툴바 -->
   <header class="z-30 no-print">
+    <div class="rackwrap">
     <div class="rack">
       <div class="mod on">
         <div class="tag"><span class="led"></span>FILE</div>
@@ -244,10 +265,7 @@
         <div class="tag"><span class="led"></span>ZOOM</div>
         <span id="zoomLabel" class="lcd">100%</span>
         <input type="range" id="zoomRange" min="0" max="100" hidden />
-        <div class="knob" data-for="zoomRange" data-label="ZOOM" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
-        <button id="zoomOutBtn" class="key " title="축소 (-)"><i class="fa-solid fa-minus"></i></button>
-        <button id="zoomInBtn" class="key " title="확대 (+)"><i class="fa-solid fa-plus"></i></button>
-        <button id="zoomResetBtn" class="key " title="원복 (0)"><i class="fa-solid fa-rotate-left"></i>원복</button>
+        <div class="knob" data-for="zoomRange" data-label="ZOOM" title="끌어서 확대/축소, 길게 누르면 100%" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
       </div>
     </div>
 
@@ -271,17 +289,12 @@
       </div>
       <div class="mod" id="textMod">
         <div class="tag"><span class="led"></span>TEXT</div>
-        <select hidden id="fontFamilySelect">
-            <option value="'Noto Serif KR', serif">명조 (Noto Serif)</option>
-            <option value="'Noto Sans KR', sans-serif" selected>고딕 (Noto Sans)</option>
-            <option value="'Gaegu', cursive">귀여운 (Gaegu)</option>
-            <option value="'East Sea Dokdo', cursive">무서운 (동해독도)</option>
-          </select>
-        <button class="key font-key font-serif-kr" data-i="0"><span class="led"></span>명조</button>
-        <button class="key font-key font-sans-kr" data-i="1"><span class="led"></span>고딕</button>
-        <button class="key font-key font-cute-kr" data-i="2"><span class="led"></span>귀여운</button>
-        <button class="key font-key font-scary-kr" data-i="3"><span class="led"></span>무서운</button>
-        <select hidden id="fontSizeSelect">
+        <div class="stack"><select class="drop" id="fontFamilySelect">
+            <option value="'Noto Serif KR', serif">명조</option>
+            <option value="'Noto Sans KR', sans-serif" selected>고딕</option>
+            <option value="'Gaegu', cursive">귀여운</option>
+            <option value="'East Sea Dokdo', cursive">무서운</option>
+          </select><select class="drop" id="fontSizeSelect">
             <option value="14">14px</option>
             <option value="18">18px</option>
             <option value="22" selected>22px</option>
@@ -289,24 +302,21 @@
             <option value="36">36px</option>
             <option value="48">48px</option>
             <option value="64">64px</option>
-          </select>
-        <div class="knob" data-for="fontSizeSelect" data-label="SIZE" style="--c:var(--ink)" tabindex="0" role="slider" aria-label="SIZE"></div>
-      </div>
-      <div class="mod grow" id="styleMod">
-        <div class="tag"><span class="led"></span>STYLE</div>
+          </select></div>
         <label class="pad"><input type="color" id="textColorPicker" value="#111827" />글자색</label>
+        <div class="stack"><select class="drop" id="outlineSelect"><option value="0">테두리 없음</option><option value="1">테두리 1</option><option value="2">테두리 2</option><option value="3">테두리 3</option></select></div>
         <input type="checkbox" id="textBgOn" hidden />
         <button id="bgKey" class="key" title="글상자 배경 켜기/끄기"><span class="led"></span>배경</button>
         <label class="pad"><input type="color" id="textBgPicker" value="#ffffff" />배경색</label>
-        <select hidden id="outlineSelect"><option value="0">없음</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
-        <div class="knob" data-for="outlineSelect" data-label="EDGE" style="--c:var(--ink)" tabindex="0" role="slider" aria-label="EDGE"></div>
+        
         <label class="pad"><input type="color" id="outlineColorPicker" value="#ffffff" />테두리색</label>
-        <button id="deleteSelectedBtn" class="hidden key danger" title="선택한 항목 삭제 (Delete)"><i class="fa-regular fa-trash-can"></i>삭제</button>
       </div>
+    </div>
     </div>
   </header>
 
-  <div class="flex flex-1 min-h-0">
+  <div class="flex flex-1 min-h-0 relative">
+  <button id="deleteSelectedBtn" class="hidden key danger no-print absolute top-2 right-4 z-20" title="선택한 항목 삭제 (Delete)"><i class="fa-regular fa-trash-can"></i>삭제</button>
   <aside id="thumbs" class="no-print w-24 sm:w-36 shrink-0 overflow-y-auto workspace-scroll bg-slate-700 p-2"></aside>
   <main id="workspace" class="flex-1 min-w-0 overflow-auto workspace-scroll p-6 sm:p-10 relative">
     <div id="pagesContainer" class="flex flex-col items-center">
@@ -341,7 +351,7 @@
       <div class="flex items-center justify-between px-5 py-4 bg-slate-800 text-white">
         <div class="flex items-center gap-2 font-bold">
           <i class="fa-brands fa-github text-xl"></i>
-          <span>GitHub Pages PWA 설치 및 .pdf 파일 연결 가이드</span>
+          <span>앱 설치 안내</span>
         </div>
         <button id="closePwaModal" class="text-slate-300 hover:text-white text-xl leading-none">&times;</button>
       </div>
@@ -349,10 +359,17 @@
         <label class="block mb-4 font-bold">프로그램 이름 (설치하기 전에 정하세요)
           <input id="nameInput" maxlength="45" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-1.5 font-normal" />
         </label>
-        <ol class="list-decimal list-inside space-y-2">
-          <li>Chrome 또는 Edge에서 GitHub Pages 주소로 접속해 주소창의 앱 설치 아이콘을 누릅니다.</li>
-          <li>PDF 파일 우클릭 → 연결 프로그램 → 설치한 프로그램 이름을 선택하고 "항상"을 지정합니다.</li>
-          <li>처음 열 때 파일 열기 허용 여부를 물으면 허용합니다.</li>
+        <p class="font-bold mb-1">PC (Chrome · Edge)</p>
+        <ol class="list-decimal list-inside space-y-1 mb-4">
+          <li>GitHub Pages 주소로 접속해 주소창의 앱 설치 아이콘을 누릅니다.</li>
+          <li>PDF 파일 우클릭 → 연결 프로그램 → 설치한 이름을 선택하고 "항상"을 지정합니다.</li>
+          <li>처음 열 때 파일 열기를 허용합니다.</li>
+        </ol>
+        <p class="font-bold mb-1">안드로이드 (휴대폰 · 태블릿)</p>
+        <ol class="list-decimal list-inside space-y-1">
+          <li>Chrome으로 접속해 ⋮ 메뉴 → "홈 화면에 추가" 또는 "앱 설치"를 누릅니다.</li>
+          <li>PDF는 앱을 실행한 뒤 "열기" 버튼으로 불러옵니다.</li>
+          <li>PDF를 눌러 이 앱으로 바로 여는 연결은 안드로이드에서 지원되지 않습니다.</li>
         </ol>
       </div>
       <div class="px-5 py-3 bg-slate-100 flex justify-end">
@@ -1347,9 +1364,6 @@
       showToast('새 A4 페이지를 추가했습니다.', 'success');
     });
 
-    document.getElementById('zoomInBtn').addEventListener('click', () => setZoom(state.zoom + 0.15));
-    document.getElementById('zoomOutBtn').addEventListener('click', () => setZoom(state.zoom - 0.15));
-    document.getElementById('zoomResetBtn').addEventListener('click', () => setZoom(1.0));
     document.getElementById('printBtn').addEventListener('click', () => window.print());
     document.getElementById('savePdfBtn').addEventListener('click', exportToPdf);
 
@@ -1798,7 +1812,7 @@
         draw();
       };
       const pixelsPerStep = Math.max(1.5, Math.min(24, 160 / m.last));
-      let drag = null, timer;
+      let drag = null, timer, hold;
       const later = () => { clearTimeout(timer); timer = setTimeout(commit, 300); };
 
       node.addEventListener('pointerdown', (e) => {
@@ -1806,11 +1820,18 @@
         node.setPointerCapture(e.pointerId);
         node.focus();
         drag = { x: e.clientX, y: e.clientY, start: m.get() };
+        clearTimeout(hold);
+        if (isZoom) hold = setTimeout(() => { drag = null; setZoom(1); }, 600);
       });
       node.addEventListener('pointermove', (e) => {
-        if (drag) apply(drag.start + (e.clientX - drag.x + drag.y - e.clientY) / pixelsPerStep);
+        if (!drag) return;
+        const dist = e.clientX - drag.x + drag.y - e.clientY;
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) clearTimeout(hold);
+        else if (isZoom) return; // 손끝의 작은 흔들림은 길게 누르기로 처리
+        apply(drag.start + dist / pixelsPerStep);
       });
-      ['pointerup', 'pointercancel'].forEach((t) => node.addEventListener(t, () => (drag = null)));
+      ['pointerup', 'pointercancel'].forEach((t) => node.addEventListener(t, () => { drag = null; clearTimeout(hold); }));
+      node.addEventListener('contextmenu', (e) => e.preventDefault());
       const nudge = (d) => { apply(m.get() + d * (m.last > 50 ? 3 : 1)); later(); };
       node.addEventListener('wheel', (e) => { e.preventDefault(); nudge(e.deltaY < 0 ? 1 : -1); }, { passive: false });
       node.addEventListener('keydown', (e) => {
@@ -1826,7 +1847,6 @@
     function refreshConsole() {
       el('zoomRange').value = Math.round(100 * Math.log(state.zoom / ZMIN) / Math.log(ZMAX / ZMIN));
       knobs.forEach((draw) => draw());
-      document.querySelectorAll('.font-key').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === el('fontFamilySelect').selectedIndex));
       el('bgKey').classList.toggle('on', el('textBgOn').checked);
       // 지금 조작 대상인 모듈의 LED만 켬
       const sel = state.selected && state.pages[state.selected.pageIndex]?.objects.find((o) => o.id === state.selected.objId);
@@ -1834,15 +1854,8 @@
       const isText = kind === 'text';
       el('penMod').classList.toggle('on', kind === 'highlighter' || kind === 'line');
       el('textMod').classList.toggle('on', isText);
-      el('styleMod').classList.toggle('on', isText);
     }
 
-    document.querySelectorAll('.font-key').forEach((b) => b.addEventListener('click', () => {
-      const s = el('fontFamilySelect');
-      s.selectedIndex = Number(b.dataset.i);
-      s.dispatchEvent(new Event('change'));
-      refreshConsole();
-    }));
     el('bgKey').addEventListener('click', () => {
       const c = el('textBgOn');
       c.checked = !c.checked;
