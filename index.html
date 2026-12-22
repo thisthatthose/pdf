@@ -235,6 +235,7 @@
     .pad input[type=color]{width:30px;height:30px}
     .lcd{min-width:48px;padding:3px 5px;font-size:12px}
     #appName{max-width:64px;font-size:12px}
+    .pad.bgoff input[type=color]{opacity:.3;filter:grayscale(1)}
     .stack{display:flex;flex-direction:column;gap:3px}
     .drop{height:22px;background:var(--key);color:var(--ink);border:1px solid var(--line);border-radius:3px;font-size:11px;font-weight:700;padding:0 2px;cursor:pointer}
     #deleteSelectedBtn{position:absolute}
@@ -256,37 +257,32 @@
   <header class="z-30 no-print">
     <div class="rackwrap">
     <div class="rack">
-      <div class="mod on" id="fileMod">
-        <div class="tag"><span class="led"></span>FILE</div>
+      <div class="mod" id="fileMod">
         <button id="appName" title="클릭해서 프로그램 이름 바꾸기">daijou viewer</button>
         <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="hidden" />
         <button data-tool="select" class="tool-btn key" title="선택 / 이동 / 크기 조절 (A, Esc)"><span class="led"></span><i class="fa-solid fa-arrow-pointer"></i>선택 A</button>
-        <button id="openFileBtn" class="key " title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기 (Ctrl+O)"><i class="fa-regular fa-folder-open"></i>열기</button>
-        <button id="savePdfBtn" class="key " title="PDF 또는 PNG로 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</button>
-        <button id="printBtn" class="key " title="인쇄 (Ctrl+P)"><i class="fa-solid fa-print"></i>인쇄</button>
-        <button id="pwaGuideBtn" class="key " title="앱 설치 및 PDF 연결 가이드"><i class="fa-solid fa-download"></i>설치</button>
       </div>
-      <div class="mod">
+      <div class="mod" id="rightMod" style="margin-left:auto">
         <button data-tool="zoom" class="tool-btn key" title="ZOOM (Z) - 드래그 확대 / Alt 축소, 다시 누르면 해제"><span class="led"></span>ZOOM</button>
         <span id="zoomLabel" class="lcd">100%</span>
         <input type="range" id="zoomRange" min="0" max="100" hidden />
         <div class="knob" data-for="zoomRange" data-label="ZOOM" title="끌어서 확대/축소, 길게 누르면 100%" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
+        <button id="openFileBtn" class="key" title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기 (Ctrl+O)"><i class="fa-regular fa-folder-open"></i>열기</button>
+        <button id="savePdfBtn" class="key" title="PDF 또는 PNG로 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</button>
+        <button id="printBtn" class="key" title="인쇄 (Ctrl+P)"><i class="fa-solid fa-print"></i>인쇄</button>
       </div>
     </div>
     <div class="rack" id="toolRow">
       <div class="mod" id="penMod">
-        <div class="tag"><span class="led"></span>PEN</div>
         <button data-tool="highlighter" class="tool-btn key" title="형광펜 직선 (F, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-highlighter"></i>형광펜 F</button>
-        <button data-tool="line" class="tool-btn key" title="도형: 직선 (R, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-shapes"></i>도형 R</button>
         <label class="pad"><input type="color" id="colorPicker" value="#facc15" />COLOR</label>
         <input type="range" id="strokeWidthSlider" min="1" max="40" value="16" hidden />
         <span id="strokeWidthVal" class="hidden">16</span>
-        <div class="knob" data-for="strokeWidthSlider" data-label="WIDTH" style="--c:var(--orange)" tabindex="0" role="slider" aria-label="WIDTH"></div>
+        <button id="widthKey" class="key" title="굵기: 누를 때마다 1→2→3→4→5 단계"><i class="fa-solid fa-grip-lines"></i><span id="widthLabel">굵기 3</span></button>
         <select hidden id="transparencySelect"><option value="0">0%</option><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option></select>
-        <div class="knob" data-for="transparencySelect" data-label="CLEAR" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="CLEAR"></div>
+        <button id="clearKey" class="key" title="투명도: 누를 때마다 0→1→2→3 단계 (30/50/70%)"><i class="fa-solid fa-droplet"></i><span id="clearLabel">투명 0</span></button>
       </div>
       <div class="mod" id="textMod">
-        <div class="tag"><span class="led"></span>TEXT</div>
         <button data-tool="text" class="tool-btn key" title="글상자 추가 (T, 더블클릭 편집)"><span class="led"></span><i class="fa-solid fa-font"></i>글상자 T</button>
         <div class="stack"><select class="drop" id="fontFamilySelect">
             <option value="'Noto Serif KR', serif">명조</option>
@@ -303,12 +299,11 @@
             <option value="64">64px</option>
           </select></div>
         <label class="pad"><input type="color" id="textColorPicker" value="#111827" />글자색</label>
-        <div class="stack"><select class="drop" id="outlineSelect"><option value="0">테두리 없음</option><option value="1">테두리 1</option><option value="2">테두리 2</option><option value="3">테두리 3</option></select></div>
+        <select hidden id="outlineSelect"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+        <input type="color" id="outlineColorPicker" value="#ffffff" hidden />
+        <div class="knob" data-for="outlineSelect" data-label="테두리" title="돌려서 글자 테두리 0~3단계 (색은 글자색에 맞춰 자동)" style="--c:var(--green)" tabindex="0" role="slider" aria-label="테두리"></div>
         <input type="checkbox" id="textBgOn" hidden />
-        <button id="bgKey" class="key" title="글상자 배경 켜기/끄기"><span class="led"></span>배경</button>
-        <label class="pad"><input type="color" id="textBgPicker" value="#ffffff" />배경색</label>
-        
-        <label class="pad"><input type="color" id="outlineColorPicker" value="#ffffff" />테두리색</label>
+        <label class="pad" id="bgPad" title="배경색 선택 · 더블클릭하면 배경 끄기"><input type="color" id="textBgPicker" value="#ffffff" />배경</label>
       </div>
     </div>
     </div>
@@ -633,6 +628,12 @@
       return { x: 0, y: 0, w: 0, h: 0 };
     }
 
+    function outlineFor(hex) {
+      const n = parseInt((hex || '#000000').slice(1), 16);
+      const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+      return lum > 0.55 ? '#000000' : '#ffffff';
+    }
+
     function drawObject(ctx, obj) {
       ctx.save();
       const alpha = 1 - (obj.transparency || 0);
@@ -642,7 +643,8 @@
           ctx.restore();
           return;
         }
-        ctx.globalAlpha = 0.38 * alpha;
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalAlpha = 0.85 * alpha;
         ctx.strokeStyle = obj.color;
         ctx.lineWidth = obj.strokeWidth;
         ctx.lineCap = 'round';
@@ -667,7 +669,7 @@
           ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
         }
         ctx.fillStyle = obj.color;
-        ctx.strokeStyle = obj.outlineColor;
+        ctx.strokeStyle = outlineFor(obj.color);
         ctx.lineWidth = (obj.outline || 0) * 2;
         ctx.lineJoin = 'round';
         ctx.font = `${obj.fontSize}px ${obj.fontFamily}`;
@@ -1206,7 +1208,7 @@
       inlineTextEditor.style.fontSize = `${obj.fontSize * state.zoom}px`;
       inlineTextEditor.style.color = obj.color;
       inlineTextEditor.style.background = obj.bg || '';
-      inlineTextEditor.style.webkitTextStroke = obj.outline ? `${obj.outline * 2 * state.zoom}px ${obj.outlineColor}` : '';
+      inlineTextEditor.style.webkitTextStroke = obj.outline ? `${obj.outline * 2 * state.zoom}px ${outlineFor(obj.color)}` : '';
       inlineTextEditor.style.paintOrder = 'stroke fill';
       inlineTextEditor.style.opacity = 1 - (obj.transparency || 0);
       inlineTextEditor.style.left = `${wrapper.offsetLeft + obj.x * state.zoom}px`;
@@ -1282,6 +1284,7 @@
         state.fontFamily = obj.fontFamily;
         state.fontSize = obj.fontSize;
       }
+      refreshConsole();
     }
 
     function deleteSelectedObject() {
@@ -1686,7 +1689,7 @@
     // 12. PWA 가이드 모달
     // =========================================================================
     const pwaModal = document.getElementById('pwaModal');
-    document.getElementById('pwaGuideBtn').addEventListener('click', () => pwaModal.classList.remove('hidden'));
+    document.getElementById('pwaGuideBtn')?.addEventListener('click', () => pwaModal.classList.remove('hidden'));
     document.getElementById('closePwaModal').addEventListener('click', () => pwaModal.classList.add('hidden'));
     document.getElementById('closePwaModalBtn').addEventListener('click', () => pwaModal.classList.add('hidden'));
     pwaModal.addEventListener('click', (e) => {
@@ -1776,7 +1779,7 @@
     ['pointerup', 'click', 'change'].forEach((t) => window.addEventListener(t, () => setTimeout(commit)));
     inlineTextEditor.addEventListener('blur', commit);
 
-    const TOOL_KEYS = { KeyF: 'highlighter', KeyR: 'line', KeyT: 'text', KeyA: 'select' };
+    const TOOL_KEYS = { KeyF: 'highlighter', KeyT: 'text', KeyA: 'select' };
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === inlineTextEditor || e.target.id === 'nameInput') return;
       const mod = e.ctrlKey || e.metaKey;
@@ -1930,7 +1933,9 @@
     function refreshConsole() {
       el('zoomRange').value = Math.round(100 * Math.log(state.zoom / ZMIN) / Math.log(ZMAX / ZMIN));
       knobs.forEach((draw) => draw());
-      el('bgKey').classList.toggle('on', el('textBgOn').checked);
+      el('bgPad').classList.toggle('bgoff', !el('textBgOn').checked);
+      el('widthLabel').textContent = `굵기 ${levelOfWidth(Number(el('strokeWidthSlider').value)) + 1}`;
+      el('clearLabel').textContent = `투명 ${el('transparencySelect').selectedIndex}`;
       // 지금 조작 대상인 모듈의 LED만 켬
       const sel = state.selected && state.pages[state.selected.pageIndex]?.objects.find((o) => o.id === state.selected.objId);
       const kind = sel ? sel.type : state.currentTool;
@@ -1939,10 +1944,27 @@
       el('textMod').classList.toggle('on', isText);
     }
 
-    el('bgKey').addEventListener('click', () => {
-      const c = el('textBgOn');
-      c.checked = !c.checked;
-      c.dispatchEvent(new Event('change'));
+    el('bgPad').addEventListener('dblclick', () => {
+      el('textBgOn').checked = false;
+      el('textBgOn').dispatchEvent(new Event('change'));
+      refreshConsole();
+    });
+    const WIDTHS = [8, 12, 16, 24, 34];
+    function levelOfWidth(w) {
+      return WIDTHS.reduce((best, v, i) => (Math.abs(v - w) < Math.abs(WIDTHS[best] - w) ? i : best), 0);
+    }
+    el('widthKey').addEventListener('click', () => {
+      const sl = el('strokeWidthSlider');
+      sl.value = WIDTHS[(levelOfWidth(Number(sl.value)) + 1) % WIDTHS.length];
+      sl.dispatchEvent(new Event('input'));
+      commit();
+      refreshConsole();
+    });
+    el('clearKey').addEventListener('click', () => {
+      const sel = el('transparencySelect');
+      sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+      sel.dispatchEvent(new Event('change'));
+      commit();
       refreshConsole();
     });
     el('textBgPicker').addEventListener('input', refreshConsole);
