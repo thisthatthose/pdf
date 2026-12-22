@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>간단한 PDF 뷰어 & 에디터</title>
+  <title>daijou viewer</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -29,9 +29,9 @@
 
   <!-- PWA Manifest 동적 참조 안내 (GitHub Pages 배포 시 아래 manifest.json 파일과 함께 사용) -->
   <script>
-    const DEFAULT_NAME = '간단한 PDF 뷰어 & 에디터';
+    const DEFAULT_NAME = 'daijou viewer';
     function getAppName() {
-      try { return localStorage.getItem('pdfEditor.appName') || DEFAULT_NAME; } catch { return DEFAULT_NAME; }
+      try { return localStorage.getItem('daijou.appName') || DEFAULT_NAME; } catch { return DEFAULT_NAME; }
     }
     function setManifest(name) {
       const u = (f) => new URL(f, location.href.split(/[?#]/)[0]).href;
@@ -210,9 +210,14 @@
     .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:5px 8px;background:#121316;border-top:1px solid var(--line);font-size:11px;color:var(--label)}
     .bar kbd{background:var(--key);border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--ink)}
     #appName{font-weight:800;letter-spacing:.02em;max-width:150px;font-size:12px;line-height:1.3;text-align:left;color:var(--ink)}
-    #thumbs{background:#131417;border-right:1px solid var(--line)}
-    #thumbs button{background:var(--panel);border:1px solid var(--line)}
-    #thumbs button.sel{border-color:var(--orange);box-shadow:0 0 8px rgba(255,159,26,.55)}
+    #side{background:#131417;border-right:1px solid var(--line)}
+    .thumb{position:relative;cursor:pointer;background:var(--panel);border:1px solid var(--line)}
+    .thumb .del{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(14,15,18,.85);border:1px solid var(--line);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+    .thumb .del:hover{background:var(--red)}
+    #saveMenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+    #saveMenu.hidden{display:none}
+    #saveMenu .key{height:40px}
+    .thumb.sel{border-color:var(--orange);box-shadow:0 0 8px rgba(255,159,26,.55)}
     #workspace{background:var(--bg)}
     .workspace-scroll::-webkit-scrollbar-track{background:#121316}
     .workspace-scroll::-webkit-scrollbar-thumb{background:#3a3e45}
@@ -229,7 +234,7 @@
     .pad{width:38px;gap:2px;font-size:9px}
     .pad input[type=color]{width:30px;height:30px}
     .lcd{min-width:48px;padding:3px 5px;font-size:12px}
-    #appName{max-width:84px;font-size:11px}
+    #appName{max-width:64px;font-size:12px}
     .stack{display:flex;flex-direction:column;gap:3px}
     .drop{height:22px;background:var(--key);color:var(--ink);border:1px solid var(--line);border-radius:3px;font-size:11px;font-weight:700;padding:0 2px;cursor:pointer}
     #deleteSelectedBtn{position:absolute}
@@ -251,35 +256,28 @@
   <header class="z-30 no-print">
     <div class="rackwrap">
     <div class="rack">
-      <div class="mod on">
+      <div class="mod on" id="fileMod">
         <div class="tag"><span class="led"></span>FILE</div>
-        <button id="appName" title="클릭해서 프로그램 이름 바꾸기">간단한 PDF 뷰어 &amp; 에디터</button>
+        <button id="appName" title="클릭해서 프로그램 이름 바꾸기">daijou viewer</button>
         <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="hidden" />
+        <button data-tool="select" class="tool-btn key" title="선택 / 이동 / 크기 조절 (A, Esc)"><span class="led"></span><i class="fa-solid fa-arrow-pointer"></i>선택 A</button>
         <button id="openFileBtn" class="key " title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기 (Ctrl+O)"><i class="fa-regular fa-folder-open"></i>열기</button>
-        <button id="addPageBtn" class="key " title="빈 A4 페이지 추가"><i class="fa-solid fa-plus"></i>페이지</button>
-        <button id="savePdfBtn" class="key " title="PDF로 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</button>
+        <button id="savePdfBtn" class="key " title="PDF 또는 PNG로 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</button>
         <button id="printBtn" class="key " title="인쇄 (Ctrl+P)"><i class="fa-solid fa-print"></i>인쇄</button>
         <button id="pwaGuideBtn" class="key " title="앱 설치 및 PDF 연결 가이드"><i class="fa-solid fa-download"></i>설치</button>
       </div>
-      <div class="mod grow on">
-        <div class="tag"><span class="led"></span>ZOOM</div>
+      <div class="mod">
+        <button data-tool="zoom" class="tool-btn key" title="ZOOM (Z) - 드래그 확대 / Alt 축소, 다시 누르면 해제"><span class="led"></span>ZOOM</button>
         <span id="zoomLabel" class="lcd">100%</span>
         <input type="range" id="zoomRange" min="0" max="100" hidden />
         <div class="knob" data-for="zoomRange" data-label="ZOOM" title="끌어서 확대/축소, 길게 누르면 100%" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
       </div>
     </div>
-
     <div class="rack" id="toolRow">
-      <div class="mod on">
-        <div class="tag"><span class="led"></span>TOOL</div>
-        <button data-tool="select" class="tool-btn key" title="선택 / 이동 / 크기 조절 (A, Esc)"><span class="led"></span><i class="fa-solid fa-arrow-pointer"></i>선택 A</button>
-        <button data-tool="highlighter" class="tool-btn key" title="형광펜 직선 (F, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-highlighter"></i>형광펜 F</button>
-        <button data-tool="line" class="tool-btn key" title="직선 (R, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-slash"></i>직선 R</button>
-        <button data-tool="text" class="tool-btn key" title="글상자 추가 (T, 더블클릭 편집)"><span class="led"></span><i class="fa-solid fa-font"></i>글상자 T</button>
-        <button data-tool="zoom" class="tool-btn key" title="돋보기 (Z) - 드래그 확대 / Alt 축소"><span class="led"></span><i class="fa-solid fa-magnifying-glass"></i>돋보기 Z</button>
-      </div>
       <div class="mod" id="penMod">
         <div class="tag"><span class="led"></span>PEN</div>
+        <button data-tool="highlighter" class="tool-btn key" title="형광펜 직선 (F, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-highlighter"></i>형광펜 F</button>
+        <button data-tool="line" class="tool-btn key" title="도형: 직선 (R, Shift: 45° 고정)"><span class="led"></span><i class="fa-solid fa-shapes"></i>도형 R</button>
         <label class="pad"><input type="color" id="colorPicker" value="#facc15" />COLOR</label>
         <input type="range" id="strokeWidthSlider" min="1" max="40" value="16" hidden />
         <span id="strokeWidthVal" class="hidden">16</span>
@@ -289,6 +287,7 @@
       </div>
       <div class="mod" id="textMod">
         <div class="tag"><span class="led"></span>TEXT</div>
+        <button data-tool="text" class="tool-btn key" title="글상자 추가 (T, 더블클릭 편집)"><span class="led"></span><i class="fa-solid fa-font"></i>글상자 T</button>
         <div class="stack"><select class="drop" id="fontFamilySelect">
             <option value="'Noto Serif KR', serif">명조</option>
             <option value="'Noto Sans KR', sans-serif" selected>고딕</option>
@@ -317,7 +316,10 @@
 
   <div class="flex flex-1 min-h-0 relative">
   <button id="deleteSelectedBtn" class="hidden key danger no-print absolute top-2 right-4 z-20" title="선택한 항목 삭제 (Delete)"><i class="fa-regular fa-trash-can"></i>삭제</button>
-  <aside id="thumbs" class="no-print w-24 sm:w-36 shrink-0 overflow-y-auto workspace-scroll bg-slate-700 p-2"></aside>
+  <aside id="side" class="no-print w-24 sm:w-36 shrink-0 flex flex-col min-h-0">
+    <div id="thumbs" class="flex-1 min-h-0 overflow-y-auto workspace-scroll p-2"></div>
+    <button id="addPageBtn" class="key m-2" title="빈 A4 페이지 추가" aria-label="페이지 추가"><i class="fa-solid fa-plus"></i></button>
+  </aside>
   <main id="workspace" class="flex-1 min-w-0 overflow-auto workspace-scroll p-6 sm:p-10 relative">
     <div id="pagesContainer" class="flex flex-col items-center">
       <!-- 동적으로 A4 페이지 canvas 래퍼가 생성됩니다 -->
@@ -337,10 +339,16 @@
       <span><kbd>Ctrl+Z</kbd> 되돌리기</span>
       <span><kbd>Space</kbd>+드래그 화면 이동</span>
       <span><kbd>+ - 0</kbd> 확대/축소/원복</span>
-      <span><kbd>Del</kbd> 삭제</span>
+      <span><kbd>Del</kbd> 선택 항목·페이지 삭제</span>
     </div>
   </footer>
   <style>#statusText{white-space:normal;text-align:left;font-size:11px}</style>
+
+  <div id="saveMenu" class="hidden no-print">
+    <button data-save="pdf" class="key">PDF (전체 페이지)</button>
+    <button data-save="png" class="key">PNG (현재 페이지)</button>
+    <button data-save="pngall" class="key">PNG (전체 페이지)</button>
+  </div>
 
   <!-- 토스트 알림 컨테이너 -->
   <div id="toastContainer" class="fixed bottom-12 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
@@ -808,8 +816,9 @@
       state.pages.forEach((p, i) => {
         let btn = box.children[i];
         if (!btn) {
-          btn = document.createElement('button');
-          btn.innerHTML = '<canvas class="w-full h-auto bg-white"></canvas><span class="block text-xs text-white">' + (i + 1) + '</span>';
+          btn = document.createElement('div');
+          btn.tabIndex = 0;
+          btn.innerHTML = '<canvas class="w-full h-auto bg-white"></canvas><span class="block text-xs text-center text-white">' + (i + 1) + '</span><button class="del" title="페이지 삭제" aria-label="페이지 삭제">×</button>';
           btn.onclick = () => {
             hideInlineEditor();
             state.activePageIndex = i;
@@ -818,7 +827,9 @@
             renderAllPages();
             centerPage(i);
             updatePageInfo();
+            pickedPage = state.pages[i];
           };
+          btn.querySelector('.del').onclick = (e) => { e.stopPropagation(); deletePage(i); };
           box.appendChild(btn);
         }
         const c = btn.firstChild, k = 240 / p.w;
@@ -833,7 +844,7 @@
     }
     function markThumb() {
       [...document.getElementById('thumbs').children].forEach((b, i) => {
-        b.className = 'block w-full mb-2 p-1 rounded ' + (i === state.activePageIndex ? 'sel' : '');
+        b.className = 'thumb block w-full mb-2 p-1 rounded ' + (i === state.activePageIndex ? 'sel' : '');
       });
     }
 
@@ -1232,7 +1243,7 @@
       });
       applyZoomToDOM();
       if (tool === 'zoom') {
-        setStatus('돋보기 모드: 영역을 드래그해 확대, Alt 누른 채 클릭/드래그로 축소');
+        setStatus('ZOOM 모드: 영역을 드래그해 확대, Alt 누른 채 클릭/드래그로 축소');
       } else {
         setStatus(`현재 도구: ${tool === 'select' ? '선택/이동' : tool === 'highlighter' ? '형광펜' : tool === 'line' ? '직선' : '글상자'}`);
       }
@@ -1286,7 +1297,7 @@
     }
 
     document.querySelectorAll('.tool-btn').forEach((btn) => {
-      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+      btn.addEventListener('click', () => setTool(btn.dataset.tool === 'zoom' && state.currentTool === 'zoom' ? 'select' : btn.dataset.tool));
     });
 
     document.getElementById('colorPicker').addEventListener('input', (e) => {
@@ -1360,12 +1371,17 @@
 
     deleteSelectedBtn.addEventListener('click', deleteSelectedObject);
     document.getElementById('addPageBtn').addEventListener('click', () => {
-      addPage();
-      showToast('새 A4 페이지를 추가했습니다.', 'success');
+      hideInlineEditor();
+      const i = addPage();
+      state.activePageIndex = i;
+      updatePageInfo();
+      drawThumbs();
+      centerPage(i);
+      document.getElementById('thumbs').children[i]?.scrollIntoView({ block: 'nearest' });
     });
 
     document.getElementById('printBtn').addEventListener('click', () => window.print());
-    document.getElementById('savePdfBtn').addEventListener('click', exportToPdf);
+    document.getElementById('savePdfBtn').addEventListener('click', toggleSaveMenu);
 
     // =========================================================================
     // 9. 파일 불러오기 (PDF, 이미지, TXT) & 드래그 앤 드롭
@@ -1536,6 +1552,69 @@
       showToast(`${fileName} 저장이 완료되었습니다!`, 'success');
     }
 
+    // PNG 저장 (all=false면 현재 페이지만)
+    async function exportToPng(all) {
+      hideInlineEditor();
+      const list = all ? state.pages.map((_, i) => i) : [state.activePageIndex];
+      const base = `${state.docTitle || '문서'}_편집본`;
+      for (const i of list) {
+        renderPage(i, false);
+        const canvas = pagesContainer.children[i].querySelector('canvas');
+        const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+        renderPage(i);
+        if (!blob) return showToast('PNG를 만들지 못했습니다.', 'error');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = state.pages.length > 1 ? `${base}_${i + 1}.png` : `${base}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        if (list.length > 1) await new Promise((r) => setTimeout(r, 350));
+      }
+      setStatus(`PNG 저장 완료 (${list.length}장)`);
+    }
+
+    function toggleSaveMenu() {
+      const menu = document.getElementById('saveMenu');
+      if (!menu.classList.toggle('hidden')) {
+        const r = document.getElementById('savePdfBtn').getBoundingClientRect();
+        menu.style.top = `${r.bottom + 6}px`;
+        menu.style.left = `${Math.max(6, Math.min(r.left, window.innerWidth - menu.offsetWidth - 6))}px`;
+        menu.firstElementChild.focus();
+      }
+    }
+    const closeSaveMenu = () => document.getElementById('saveMenu').classList.add('hidden');
+    document.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => {
+      closeSaveMenu();
+      if (b.dataset.save === 'pdf') exportToPdf();
+      else exportToPng(b.dataset.save === 'pngall');
+    }));
+
+    // 페이지 삭제 (마지막 한 장은 빈 페이지로 교체). Ctrl+Z로 되돌릴 수 있음
+    let pickedPage = null; // 미리보기에서 클릭한 페이지
+    function deletePage(i) {
+      hideInlineEditor();
+      commit();
+      if (!state.pages[i]) return;
+      state.pages.splice(i, 1);
+      state.selected = null;
+      pickedPage = null;
+      pagesContainer.innerHTML = '';
+      if (!state.pages.length) addPage();
+      else state.pages.forEach((_, n) => mountPageElement(n));
+      state.activePageIndex = Math.min(i, state.pages.length - 1);
+      updateDeleteBtn();
+      updatePageInfo();
+      drawThumbs();
+      centerPage(state.activePageIndex);
+      commit();
+      showToast('페이지를 삭제했습니다. (Ctrl+Z로 되돌리기)');
+    }
+    // 미리보기 밖을 누르면 Del 키의 페이지 삭제 대상 해제
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('#thumbs')) pickedPage = null;
+      if (!e.target.closest('#saveMenu, #savePdfBtn')) closeSaveMenu();
+    }, true);
+
     // =========================================================================
     // 11. 키보드 단축키 (Ctrl+S, Ctrl+P, Z, Alt, +/-/0, Delete, Esc)
     // =========================================================================
@@ -1551,7 +1630,7 @@
       // Ctrl+S / Cmd+S: PDF 저장
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        exportToPdf();
+        toggleSaveMenu();
         return;
       }
 
@@ -1670,7 +1749,7 @@
 
     let history = [], step = 0;
     const snapshot = () => ({ pages: state.pages.slice(), objs: state.pages.map((p) => JSON.stringify(p.objects)) });
-    const same = (a, b) => a.objs.join('|') === b.objs.join('|');
+    const same = (a, b) => a.objs.join('|') === b.objs.join('|') && a.pages.map((p) => p.id).join() === b.pages.map((p) => p.id).join();
     function resetHistory() { history = [snapshot()]; step = 0; }
     function commit() {
       const now = snapshot();
@@ -1692,6 +1771,7 @@
       state.pages.forEach((_, i) => mountPageElement(i));
       updateDeleteBtn();
       updatePageInfo();
+      drawThumbs();
     }
     ['pointerup', 'click', 'change'].forEach((t) => window.addEventListener(t, () => setTimeout(commit)));
     inlineTextEditor.addEventListener('blur', commit);
@@ -1701,7 +1781,10 @@
       if (document.activeElement === inlineTextEditor || e.target.id === 'nameInput') return;
       const mod = e.ctrlKey || e.metaKey;
       let done = true;
-      if (e.code === 'Space') { space = true; workspace.classList.add('space'); }
+      const pickedIndex = state.pages.indexOf(pickedPage);
+      if (e.key === 'Escape') closeSaveMenu();
+      if ((e.key === 'Delete' || e.key === 'Backspace') && pickedIndex >= 0) { if (!e.repeat) deletePage(pickedIndex); }
+      else if (e.code === 'Space') { space = true; workspace.classList.add('space'); }
       else if (mod && e.code === 'KeyZ') travel(e.shiftKey ? 1 : -1);
       else if (mod && e.code === 'KeyY') travel(1);
       else if (mod && e.code === 'KeyO') fileInput.click();
@@ -1746,7 +1829,7 @@
     const nameBtn = document.getElementById('appName'), nameInput = document.getElementById('nameInput');
     function applyName(v) {
       const name = v.trim() || DEFAULT_NAME;
-      try { localStorage.setItem('pdfEditor.appName', name); } catch {}
+      try { localStorage.setItem('daijou.appName', name); } catch {}
       nameBtn.textContent = nameInput.value = name;
       setManifest(name);
     }
