@@ -255,6 +255,12 @@
     .rackwrap{flex-direction:row;flex-wrap:nowrap;overflow-x:auto}
     .rack{display:contents}
     #rightMod{margin-left:0!important}
+    #addPageBtn{width:100%;height:auto;aspect-ratio:1/1.414;background:transparent;border:2px dashed #4a4f58}
+    #addPageBtn i{font-size:26px}
+    #addPageBtn:hover{border-color:var(--blue)}
+    .popmenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+    .popmenu.hidden{display:none}
+    .popmenu .key{height:40px;min-width:110px}
   </style>
 </head>
 <body class="h-screen flex flex-col">
@@ -266,14 +272,6 @@
       <div class="mod" id="fileMod">
         <button id="appName" title="클릭해서 프로그램 이름 바꾸기">daijou viewer</button>
         <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="hidden" />
-      </div>
-      <div class="mod" id="rightMod" style="margin-left:auto">
-        <span id="zoomLabel" hidden>100%</span>
-        <input type="range" id="zoomRange" min="0" max="100" hidden />
-        <div class="knob" data-for="zoomRange" data-label="ZOOM" title="끌어서 확대/축소, 길게 누르면 100%" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
-        <button id="openFileBtn" class="key" title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기 (Ctrl+O)"><i class="fa-regular fa-folder-open"></i>열기</button>
-        <button id="savePdfBtn" class="key" title="PDF 또는 PNG로 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</button>
-        <button id="printBtn" class="key" title="인쇄 (Ctrl+P)"><i class="fa-solid fa-print"></i>인쇄</button>
       </div>
     </div>
     <div class="rack" id="toolRow">
@@ -310,6 +308,14 @@
         <input type="checkbox" id="textBgOn" hidden />
         <label class="pad" id="bgPad" style="display:none" title="배경색 선택 · 더블클릭하면 배경 끄기"><input type="color" id="textBgPicker" value="#ffffff" />배경</label>
       </div>
+      <div class="mod" id="rightMod" style="margin-left:auto">
+        <span id="zoomLabel" hidden>100%</span>
+        <input type="range" id="zoomRange" min="0" max="100" hidden />
+        <div class="knob" data-for="zoomRange" data-label="ZOOM" title="끌어서 확대/축소, 길게 누르면 100%" style="--c:var(--blue)" tabindex="0" role="slider" aria-label="ZOOM"></div>
+        <button id="openFileBtn" class="key" title="PDF, 이미지(PNG/JPG/WEBP), TXT 파일 열기 (Ctrl+O)"><i class="fa-regular fa-folder-open"></i>열기</button>
+        <button id="savePdfBtn" class="key" title="PDF 또는 PNG로 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</button>
+        <button id="printBtn" class="key" title="인쇄 (Ctrl+P)"><i class="fa-solid fa-print"></i>인쇄</button>
+      </div>
     </div>
     </div>
   </header>
@@ -317,8 +323,12 @@
   <div class="flex flex-1 min-h-0 relative">
   <button id="deleteSelectedBtn" class="hidden key danger no-print absolute top-2 right-4 z-20" title="선택한 항목 삭제 (Delete)"><i class="fa-regular fa-trash-can"></i>삭제</button>
   <aside id="side" class="no-print w-24 sm:w-36 shrink-0 flex flex-col min-h-0">
-    <div id="thumbs" class="flex-1 min-h-0 overflow-y-auto workspace-scroll p-2"></div>
-    <button id="addPageBtn" class="key m-2" title="빈 A4 페이지 추가" aria-label="페이지 추가"><i class="fa-solid fa-plus"></i></button>
+    <div class="flex-1 min-h-0 overflow-y-auto workspace-scroll p-2">
+      <div id="thumbs"></div>
+      <button id="addPageBtn" class="key" title="페이지 추가 (빈 페이지 / 사진 / PDF)" aria-label="페이지 추가"><i class="fa-solid fa-plus"></i></button>
+    </div>
+    <input type="file" id="addImageInput" accept="image/png,image/jpeg,image/webp" multiple hidden />
+    <input type="file" id="addPdfInput" accept="application/pdf,.pdf" multiple hidden />
   </aside>
   <main id="workspace" class="flex-1 min-w-0 overflow-auto workspace-scroll p-6 sm:p-10 relative">
     <div id="pagesContainer" class="flex flex-col items-center">
@@ -343,6 +353,12 @@
     </div>
   </footer>
   <style>#statusText{white-space:normal;text-align:left;font-size:11px}</style>
+
+  <div id="addMenu" class="popmenu hidden no-print">
+    <button data-add="blank" class="key">빈 페이지</button>
+    <button data-add="image" class="key">사진 불러오기</button>
+    <button data-add="pdf" class="key">PDF 불러오기</button>
+  </div>
 
   <div id="saveMenu" class="hidden no-print">
     <button data-save="pdf" class="key">PDF (전체 페이지)</button>
@@ -1378,15 +1394,50 @@
     on('outlineColorPicker', 'input', (t) => applyToSelected({ outlineColor: (state.outlineColor = t.value) }));
 
     deleteSelectedBtn.addEventListener('click', deleteSelectedObject);
-    document.getElementById('addPageBtn').addEventListener('click', () => {
-      hideInlineEditor();
-      const i = addPage();
+    const addMenu = document.getElementById('addMenu');
+    const closeAddMenu = () => addMenu.classList.add('hidden');
+    document.getElementById('addPageBtn').addEventListener('click', (e) => {
+      if (addMenu.classList.toggle('hidden')) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      addMenu.style.left = `${r.right + 6}px`;
+      addMenu.style.top = `${Math.max(6, Math.min(r.top, window.innerHeight - addMenu.offsetHeight - 6))}px`;
+    });
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('#addMenu, #addPageBtn')) closeAddMenu();
+    }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAddMenu(); });
+
+    // 방금 추가한 첫 페이지로 이동
+    function showPage(i) {
       state.activePageIndex = i;
+      state.selected = null;
+      updateDeleteBtn();
+      renderAllPages();
       updatePageInfo();
       drawThumbs();
       centerPage(i);
-      document.getElementById('thumbs').children[i]?.scrollIntoView({ block: 'nearest' });
-    });
+      document.getElementById('addPageBtn').scrollIntoView({ block: 'nearest' });
+    }
+    document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
+      closeAddMenu();
+      hideInlineEditor();
+      if (b.dataset.add === 'blank') {
+        commit();
+        showPage(addPage());
+        commit();
+      } else {
+        document.getElementById(b.dataset.add === 'image' ? 'addImageInput' : 'addPdfInput').click();
+      }
+    }));
+    ['addImageInput', 'addPdfInput'].forEach((id) => document.getElementById(id).addEventListener('change', async (e) => {
+      const files = [...e.target.files];
+      e.target.value = '';
+      commit();
+      const first = state.pages.length;
+      for (const file of files) await handleImportedFile(file, true);
+      if (state.pages.length > first) showPage(first);
+      commit();
+    }));
 
     document.getElementById('printBtn').addEventListener('click', () => window.print());
     document.getElementById('savePdfBtn').addEventListener('click', toggleSaveMenu);
@@ -1416,16 +1467,16 @@
       if (file) await handleImportedFile(file);
     });
 
-    async function handleImportedFile(file) {
+    async function handleImportedFile(file, append = false) {
       const ext = file.name.split('.').pop().toLowerCase();
-      state.docTitle = file.name.replace(/\.[^/.]+$/, '');
+      if (!append) state.docTitle = file.name.replace(/\.[^/.]+$/, '');
       setStatus(`파일 불러오는 중: ${file.name}...`);
 
       try {
         if (file.type === 'application/pdf' || ext === 'pdf') {
-          await loadPdfFile(file);
+          await loadPdfFile(file, append);
         } else if (file.type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
-          await loadImageFile(file);
+          await loadImageFile(file, append);
         } else if (file.type === 'text/plain' || ext === 'txt') {
           await loadTxtFile(file);
         } else {
@@ -1438,10 +1489,10 @@
       }
     }
 
-    async function loadPdfFile(file) {
+    async function loadPdfFile(file, append) {
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, cMapUrl: PDFJS_DATA + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_DATA + 'standard_fonts/' }).promise;
-      clearAllPages();
+      if (!append) clearAllPages();
 
       for (let i = 1; i <= pdf.numPages; i++) {
         const pdfPage = await pdf.getPage(i);
@@ -1452,14 +1503,16 @@
         await pdfPage.render({ canvasContext: bg.getContext('2d'), viewport: vp }).promise;
         addPage(bg, w, h);
       }
-      resetHistory();
-      fitPage();
+      if (!append) {
+        resetHistory();
+        fitPage();
+      }
 
       setStatus(`PDF 로드 완료 (${pdf.numPages}페이지)`);
       showToast(`${file.name} (${pdf.numPages}페이지) 불러오기 완료!`, 'success');
     }
 
-    async function loadImageFile(file) {
+    async function loadImageFile(file, append) {
       const url = URL.createObjectURL(file);
       const img = new Image();
       await new Promise((resolve, reject) => {
@@ -1474,10 +1527,12 @@
       bg.getContext('2d').drawImage(img, 0, 0, bg.width, bg.height);
       URL.revokeObjectURL(url);
 
-      clearAllPages();
+      if (!append) clearAllPages();
       addPage(bg, img.width * fit, img.height * fit);
-      resetHistory();
-      fitPage();
+      if (!append) {
+        resetHistory();
+        fitPage();
+      }
       setStatus(`이미지 로드 완료: ${file.name} (Ctrl+S로 PDF 저장 가능)`);
       showToast('이미지를 원본 비율로 불러왔습니다.', 'success');
     }
